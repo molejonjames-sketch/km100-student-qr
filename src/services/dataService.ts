@@ -1,5 +1,6 @@
 import { DEFAULT_BATCH_SECTIONS, DEFAULT_SESSION_DURATION_MINUTES } from '../constants/programs';
 import type {
+  ApprovalStatus,
   AttendanceStatus,
   ClassSession,
   ProgramCode,
@@ -12,7 +13,7 @@ import type {
 } from '../types';
 import { generateQrToken, generateStudentCode } from '../utils/qr';
 import { computeSessionDurationMinutes } from '../utils/time';
-import { DEMO_ACCOUNTS } from './demoSeed';
+import type { DemoAccount } from './demoSeed';
 import {
   loadDemoUser,
   loadLocalSnapshot,
@@ -27,6 +28,19 @@ export interface AppDataBundle {
   sessions: ClassSession[];
   attendance: SessionAttendance[];
   batches: string[];
+  profiles: UserProfile[];
+}
+
+export interface InstructorRequestPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  assignedCourses: ProgramCode[];
+}
+
+export interface InstructorRequestResult {
+  profile: UserProfile | null;
+  requiresEmailConfirmation: boolean;
 }
 
 export interface StudentPayload {
@@ -65,10 +79,37 @@ function makeUuid(): string {
 // AUTHENTICATION
 // ---------------------------------------------------------------------------
 
+function normalizeProfile(raw: Partial<UserProfile>): UserProfile {
+  const role = raw.role === 'admin' ? 'admin' : 'instructor';
+  const approval: ApprovalStatus =
+    raw.approval_status === 'approved' || raw.approval_status === 'rejected'
+      ? raw.approval_status
+      : role === 'admin'
+      ? 'approved'
+      : 'pending';
+  return {
+    id: raw.id ?? '',
+    email: raw.email ?? '',
+    full_name: raw.full_name ?? 'Staff User',
+    role,
+    approval_status: approval,
+    assigned_courses: Array.isArray(raw.assigned_courses) ? raw.assigned_courses : [],
+    department: raw.department,
+    created_at: raw.created_at,
+  };
+}
+
 export async function getCurrentUserProfile(): Promise<UserProfile | null> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return loadDemoUser();
+    const localUser = loadDemoUser();
+    if (!localUser) return null;
+    const snap = await loadLocalSnapshot();
+    const latest = snap.profiles.find((p) => p.id === localUser.id);
+    if (!latest) return normalizeProfile(localUser);
+    const { password: _pw, ...clean } = latest;
+    saveDemoUser(clean);
+    return normalizeProfile(clean);
   }
 
   const { data: sessionData } = await supabase.auth.getSession();
@@ -83,6 +124,9 @@ export async function getCurrentUserProfile(): Promise<UserProfile | null> {
 
   if (error || !profile) {
     const metaRole = authUser.user_metadata?.role === 'admin' ? 'admin' : 'instructor';
+    const metaCourses = Array.isArray(authUser.user_metadata?.assigned_courses)
+      ? (authUser.user_metadata.assigned_courses as ProgramCode[])
+      : [];
     return {
       id: authUser.id,
       email: authUser.email ?? '',
@@ -91,10 +135,12 @@ export async function getCurrentUserProfile(): Promise<UserProfile | null> {
         authUser.email?.split('@')[0] ||
         'Staff User',
       role: metaRole,
+      approval_status: metaRole === 'admin' ? 'approved' : 'pending',
+      assigned_courses: metaCourses,
     };
   }
 
-  return profile as UserProfile;
+  return normalizeProfile(profile as Partial<UserProfile>);
 }
 
 export async function signInWithPassword(
@@ -105,7 +151,8 @@ export async function signInWithPassword(
   const supabase = getSupabaseClient();
 
   if (!supabase) {
-    const matched = DEMO_ACCOUNTS.find(
+    const snap = await loadLocalSnapshot();
+    const matched = snap.profiles.find(
       (acc) => acc.email.toLowerCase() === cleanEmail && acc.password === password
     );
     if (!matched) {
@@ -114,8 +161,9 @@ export async function signInWithPassword(
       );
     }
     const { password: _pw, ...profile } = matched;
-    saveDemoUser(profile);
-    return profile;
+    const normalized = normalizeProfile(profile);
+    saveDemoUser(normalized);
+    return normalized;
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -133,6 +181,94 @@ export async function signInWithPassword(
   return profile;
 }
 
+export async function requestInstructorAccount(
+  payload: InstructorRequestPayload
+): Promise<InstructorRequestResult> {
+  const fullName = payload.fullName.trim();
+  const cleanEmail = payload.email.trim().toLowerCase();
+  const password = payload.password;
+  const assignedCourses = payload.assignedCourses;
+
+  if (!fullName) throw new Error('Full name is required.');
+  if (!cleanEmail) throw new Error('Email address is required.');
+  if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+  if (assignedCourses.length === 0) {
+    throw new Error('Select at least one assigned diploma program.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const exists = snap.profiles.some((p) => p.email.toLowerCase() === cleanEmail);
+    if (exists) {
+      throw new Error('An account with this email already exists.');
+    }
+    const nowIso = new Date().toISOString();
+    const newAccount: DemoAccount = {
+      id: makeUuid(),
+      email: cleanEmail,
+      password,
+      full_name: fullName,
+      role: 'instructor',
+      approval_status: 'pending',
+      assigned_courses: assignedCourses,
+      department: 'Faculty Applicant',
+      created_at: nowIso,
+    };
+    await saveLocalSnapshot({
+      ...snap,
+      profiles: [newAccount, ...snap.profiles],
+    });
+    const { password: _pw, ...profile } = newAccount;
+    saveDemoUser(profile);
+    return { profile, requiresEmailConfirmation: false };
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email: cleanEmail,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        role: 'instructor',
+        approval_status: 'pending',
+        assigned_courses: assignedCourses,
+      },
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data.user) {
+    throw new Error('Unable to create instructor account.');
+  }
+
+  if (!data.session) {
+    return { profile: null, requiresEmailConfirmation: true };
+  }
+
+  // Ensure pending profile row exists when email confirmation is disabled
+  const { error: upsertErr } = await supabase.from('profiles').upsert(
+    {
+      id: data.user.id,
+      email: cleanEmail,
+      full_name: fullName,
+      role: 'instructor',
+      approval_status: 'pending',
+      assigned_courses: assignedCourses,
+    },
+    { onConflict: 'id' }
+  );
+  if (upsertErr) {
+    throw new Error(upsertErr.message);
+  }
+
+  const profile = await getCurrentUserProfile();
+  return { profile, requiresEmailConfirmation: false };
+}
+
 export async function signOutUser(): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -146,13 +282,20 @@ export async function signOutUser(): Promise<void> {
 // DATA FETCHING & REALTIME
 // ---------------------------------------------------------------------------
 
-export async function fetchAppData(): Promise<AppDataBundle> {
+export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataBundle> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return loadLocalSnapshot();
+    const snap = await loadLocalSnapshot();
+    return {
+      students: snap.students,
+      sessions: snap.sessions,
+      attendance: snap.attendance,
+      batches: snap.batches,
+      profiles: snap.profiles.map(({ password: _pw, ...p }) => normalizeProfile(p)),
+    };
   }
 
-  const [studentsRes, sessionsRes, attendanceRes] = await Promise.all([
+  const [studentsRes, sessionsRes, attendanceRes, profilesRes] = await Promise.all([
     supabase.from('students').select('*').order('student_code', { ascending: true }),
     supabase
       .from('class_sessions')
@@ -163,6 +306,9 @@ export async function fetchAppData(): Promise<AppDataBundle> {
       .from('session_attendance')
       .select('*')
       .order('updated_at', { ascending: false }),
+    actor?.role === 'admin'
+      ? supabase.from('profiles').select('*').order('created_at', { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (studentsRes.error) throw new Error(studentsRes.error.message);
@@ -172,6 +318,7 @@ export async function fetchAppData(): Promise<AppDataBundle> {
   const students = (studentsRes.data ?? []) as Student[];
   const sessions = (sessionsRes.data ?? []) as ClassSession[];
   const attendance = (attendanceRes.data ?? []) as SessionAttendance[];
+  const profiles = ((profilesRes.data ?? []) as Partial<UserProfile>[]).map(normalizeProfile);
 
   const batchSet = new Set<string>(DEFAULT_BATCH_SECTIONS);
   for (const s of students) batchSet.add(s.batch_section);
@@ -182,7 +329,88 @@ export async function fetchAppData(): Promise<AppDataBundle> {
     sessions,
     attendance,
     batches: Array.from(batchSet),
+    profiles,
   };
+}
+
+export async function updateInstructorProfile(
+  params: {
+    targetId: string;
+    approval_status?: ApprovalStatus;
+    assigned_courses?: ProgramCode[];
+  },
+  actor: UserProfile
+): Promise<void> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only Admin / Registrar accounts can review instructor requests.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const nextProfiles = snap.profiles.map((p) => {
+      if (p.id !== params.targetId) return p;
+      return {
+        ...p,
+        approval_status: params.approval_status ?? p.approval_status,
+        assigned_courses: params.assigned_courses ?? p.assigned_courses,
+      };
+    });
+    await saveLocalSnapshot({ ...snap, profiles: nextProfiles });
+    return;
+  }
+
+  const updates: Partial<Pick<UserProfile, 'approval_status' | 'assigned_courses'>> = {};
+  if (params.approval_status !== undefined) updates.approval_status = params.approval_status;
+  if (params.assigned_courses !== undefined) updates.assigned_courses = params.assigned_courses;
+
+  const { error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', params.targetId);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteInstructorAccount(
+  targetId: string,
+  actor: UserProfile
+): Promise<void> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only Admin / Registrar accounts can delete instructor accounts.');
+  }
+  if (targetId === actor.id) {
+    throw new Error('You cannot delete your own currently signed-in account.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    await saveLocalSnapshot({
+      ...snap,
+      profiles: snap.profiles.filter((p) => p.id !== targetId),
+    });
+    return;
+  }
+
+  const { error: rpcError } = await supabase.rpc('delete_instructor_account', {
+    target_user_id: targetId,
+  });
+
+  if (!rpcError) return;
+
+  // Fallback if RPC function is not yet provisioned in SQL Editor
+  if (rpcError.code === 'PGRST202' || rpcError.message.includes('delete_instructor_account')) {
+    const { error: delErr } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', targetId)
+      .eq('role', 'instructor');
+    if (delErr) throw new Error(delErr.message);
+    return;
+  }
+
+  throw new Error(rpcError.message);
 }
 
 export function subscribeToRealtimeUpdates(onChange: () => void): () => void {
@@ -204,6 +432,11 @@ export function subscribeToRealtimeUpdates(onChange: () => void): () => void {
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'session_attendance' },
+      () => onChange()
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'profiles' },
       () => onChange()
     )
     .subscribe();

@@ -1,8 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   getCurrentUserProfile,
+  requestInstructorAccount,
   signInWithPassword,
   signOutUser,
+  type InstructorRequestPayload,
+  type InstructorRequestResult,
 } from '../services/dataService';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabaseClient';
 import type { UserProfile } from '../types';
@@ -12,6 +15,8 @@ interface AuthContextValue {
   loading: boolean;
   isDemoMode: boolean;
   signIn: (email: string, password: string) => Promise<UserProfile>;
+  requestInstructor: (payload: InstructorRequestPayload) => Promise<InstructorRequestResult>;
+  refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -57,6 +62,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return profile;
   }, []);
 
+  const requestInstructor = useCallback(async (payload: InstructorRequestPayload) => {
+    const res = await requestInstructorAccount(payload);
+    if (res.profile) {
+      setUser(res.profile);
+    }
+    return res;
+  }, []);
+
   const signOut = useCallback(async () => {
     await signOutUser();
     setUser(null);
@@ -69,6 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isDemoMode: !isSupabaseConfigured,
         signIn,
+        requestInstructor,
+        refreshProfile,
         signOut,
       }}
     >

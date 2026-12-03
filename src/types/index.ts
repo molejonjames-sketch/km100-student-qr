@@ -1,5 +1,7 @@
 export type UserRole = 'admin' | 'instructor';
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
 export type ProgramCode =
   | 'DROT'
   | 'DCAT'
@@ -33,6 +35,8 @@ export interface UserProfile {
   email: string;
   full_name: string;
   role: UserRole;
+  approval_status: ApprovalStatus;
+  assigned_courses: ProgramCode[];
   department?: string;
   created_at?: string;
 }

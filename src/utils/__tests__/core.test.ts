@@ -99,5 +99,10 @@ describe('Student Codes, QR Tokens, KPIs & Training Summaries', () => {
     expect(stu009).toBeDefined();
     expect(formatTrainingHours(stu009!.todayMinutes)).toBe('3h 00m');
     expect(formatTrainingHours(stu009!.weekMinutes)).toBe('6h 30m');
+
+    const pendingInstructors = seed.profiles.filter(
+      (p) => p.role === 'instructor' && p.approval_status === 'pending'
+    );
+    expect(pendingInstructors.length).toBe(1);
   });
 });

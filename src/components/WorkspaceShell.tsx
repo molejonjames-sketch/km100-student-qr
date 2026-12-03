@@ -10,6 +10,7 @@ import {
   QrCode,
   Radio,
   Sun,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { INSTITUTION_NAME } from '../constants/programs';
@@ -20,12 +21,14 @@ import {
   createClassSession,
   createStudent,
   deleteClassSession,
+  deleteInstructorAccount,
   deleteStudentCascade,
   fetchAppData,
   finalizeOrReopenSession,
   regenerateStudentQrToken,
   resetDemoDatabase,
   subscribeToRealtimeUpdates,
+  updateInstructorProfile,
   updateStudent,
   upsertAttendanceRecord,
   type AppDataBundle,
@@ -33,8 +36,10 @@ import {
   type StudentPayload,
 } from '../services/dataService';
 import type {
+  ApprovalStatus,
   AttendanceStatus,
   ClassSession,
+  ProgramCode,
   ScanMethod,
   Student,
   UserProfile,
@@ -43,11 +48,12 @@ import { computeDashboardKPIs } from '../utils/analytics';
 import { AttendanceLogsView } from './AttendanceLogsView';
 import { AttendanceWorkflowView } from './AttendanceWorkflowView';
 import { DashboardView } from './DashboardView';
+import { InstructorApprovalsView } from './InstructorApprovalsView';
 import { KpiBar } from './KpiBar';
 import { ProgramsBatchesView } from './ProgramsBatchesView';
 import { StudentDirectoryView } from './StudentDirectoryView';
 
-type TabKey = 'dashboard' | 'attendance' | 'students' | 'programs' | 'logs';
+type TabKey = 'dashboard' | 'attendance' | 'students' | 'programs' | 'approvals' | 'logs';
 
 interface WorkspaceShellProps {
   user: UserProfile;
@@ -66,6 +72,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     sessions: [],
     attendance: [],
     batches: [],
+    profiles: [],
   });
   const [loadingData, setLoadingData] = useState(true);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -73,7 +80,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
 
   const loadData = useCallback(async () => {
     try {
-      const bundle = await fetchAppData();
+      const bundle = await fetchAppData(user);
       setData(bundle);
       setSelectedSessionId((prev) =>
         prev && bundle.sessions.some((s) => s.id === prev)
@@ -85,7 +92,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     } finally {
       setLoadingData(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadData();
@@ -100,12 +107,21 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     [data.students, data.sessions, data.attendance]
   );
 
+  const pendingInstructorCount = useMemo(
+    () =>
+      data.profiles.filter(
+        (p) => p.role === 'instructor' && p.approval_status === 'pending'
+      ).length,
+    [data.profiles]
+  );
+
   const navItems = useMemo(() => {
     const base: Array<{
       key: TabKey;
       label: string;
       shortLabel: string;
       icon: typeof LayoutDashboard;
+      badge?: number;
     }> = [
       { key: 'dashboard', label: 'Dashboard KPIs', shortLabel: 'Dashboard', icon: LayoutDashboard },
       { key: 'attendance', label: 'QR Scan & Roll Call', shortLabel: 'Scan', icon: QrCode },
@@ -124,9 +140,16 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
         shortLabel: 'Programs',
         icon: BookOpen,
       });
+      base.splice(4, 0, {
+        key: 'approvals',
+        label: 'Instructor Approvals',
+        shortLabel: 'Approvals',
+        icon: UserCheck,
+        badge: pendingInstructorCount,
+      });
     }
     return base;
-  }, [isAdmin]);
+  }, [isAdmin, pendingInstructorCount]);
 
   const runAction = async (fn: () => Promise<void>) => {
     setToastError(null);
@@ -219,6 +242,22 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
   const handleDeleteSession = async (sessionId: string) => {
     await runAction(async () => {
       await deleteClassSession(sessionId, user);
+    });
+  };
+
+  const handleUpdateInstructor = async (params: {
+    targetId: string;
+    approval_status?: ApprovalStatus;
+    assigned_courses?: ProgramCode[];
+  }) => {
+    await runAction(async () => {
+      await updateInstructorProfile(params, user);
+    });
+  };
+
+  const handleDeleteInstructor = async (instructor: UserProfile) => {
+    await runAction(async () => {
+      await deleteInstructorAccount(instructor.id, user);
     });
   };
 
@@ -322,7 +361,18 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1 text-left">{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                        active
+                          ? 'bg-white text-blue-600'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -431,6 +481,14 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                 />
               )}
 
+              {activeTab === 'approvals' && isAdmin && (
+                <InstructorApprovalsView
+                  profiles={data.profiles}
+                  onUpdateInstructor={handleUpdateInstructor}
+                  onDeleteInstructor={handleDeleteInstructor}
+                />
+              )}
+
               {activeTab === 'logs' && (
                 <AttendanceLogsView
                   students={data.students}
@@ -450,7 +508,11 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       >
         <div
           className={`grid ${
-            navItems.length === 5 ? 'grid-cols-5' : 'grid-cols-3'
+            navItems.length === 6
+              ? 'grid-cols-6'
+              : navItems.length === 5
+              ? 'grid-cols-5'
+              : 'grid-cols-3'
           } h-16 px-1`}
         >
           {navItems.map((item) => {
@@ -461,13 +523,18 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                 key={item.key}
                 type="button"
                 onClick={() => setActiveTab(item.key)}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
                   active
                     ? 'text-blue-600 dark:text-blue-400'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Icon className="h-4 w-4" />
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="absolute top-1.5 right-2 rounded-full bg-amber-500 px-1 text-[9px] font-bold text-white leading-tight">
+                    {item.badge}
+                  </span>
+                )}
                 <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
               </button>
             );

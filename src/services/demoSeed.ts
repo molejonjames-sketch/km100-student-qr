@@ -18,7 +18,10 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     password: 'km100admin',
     full_name: 'Maria Elena Santos',
     role: 'admin',
+    approval_status: 'approved',
+    assigned_courses: ['DROT', 'DCAT', 'DHT', 'DTT', 'DEET', 'DECET', 'DCET'],
     department: 'Office of the Registrar',
+    created_at: new Date().toISOString(),
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
@@ -26,7 +29,21 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     password: 'km100trainer',
     full_name: 'Engr. Marco Villanueva',
     role: 'instructor',
+    approval_status: 'approved',
+    assigned_courses: ['DCET', 'DECET'],
     department: 'Technical & Culinary Faculty',
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000003',
+    email: 'chef.dizon@km100.edu.ph',
+    password: 'km100trainer',
+    full_name: 'Chef Marisol Dizon',
+    role: 'instructor',
+    approval_status: 'pending',
+    assigned_courses: ['DCAT', 'DROT'],
+    department: 'Hospitality & Culinary Faculty',
+    created_at: new Date().toISOString(),
   },
 ];
 
@@ -35,6 +52,7 @@ export function createSeedData(): {
   sessions: ClassSession[];
   attendance: SessionAttendance[];
   batches: string[];
+  profiles: DemoAccount[];
 } {
   const now = new Date();
   const { today, weekStart } = getManilaPeriodBounds(now);
@@ -400,5 +418,6 @@ export function createSeedData(): {
     sessions,
     attendance,
     batches: [...DEFAULT_BATCH_SECTIONS],
+    profiles: DEMO_ACCOUNTS.map((a) => ({ ...a })),
   };
 }

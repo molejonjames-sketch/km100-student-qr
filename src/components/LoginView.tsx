@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
   Database,
   GraduationCap,
   Lock,
@@ -9,29 +10,75 @@ import {
   QrCode,
   ShieldCheck,
   Sun,
+  User,
   UserCheck,
+  UserPlus,
 } from 'lucide-react';
-import { INSTITUTION_NAME, SYSTEM_TITLE } from '../constants/programs';
+import { DIPLOMA_PROGRAMS, INSTITUTION_NAME, SYSTEM_TITLE } from '../constants/programs';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { DEMO_ACCOUNTS } from '../services/demoSeed';
+import type { ProgramCode } from '../types';
 
 export function LoginView() {
-  const { signIn, isDemoMode } = useAuth();
+  const { signIn, requestInstructor, isDemoMode } = useAuth();
   const { theme, toggleTheme } = useTheme();
+
+  const [mode, setMode] = useState<'signin' | 'request'>('signin');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(isDemoMode ? DEMO_ACCOUNTS[0].email : '');
   const [password, setPassword] = useState(isDemoMode ? DEMO_ACCOUNTS[0].password : '');
+  const [assignedCourses, setAssignedCourses] = useState<ProgramCode[]>(['DCET']);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const switchMode = (next: 'signin' | 'request') => {
+    setMode(next);
+    setError(null);
+    setInfoMessage(null);
+    if (next === 'request') {
+      if (isDemoMode) {
+        setEmail('');
+        setPassword('');
+      }
+    } else if (isDemoMode) {
+      setEmail(DEMO_ACCOUNTS[0].email);
+      setPassword(DEMO_ACCOUNTS[0].password);
+    }
+  };
+
+  const toggleCourse = (code: ProgramCode) => {
+    setAssignedCourses((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
     setSubmitting(true);
     try {
-      await signIn(email, password);
+      if (mode === 'signin') {
+        await signIn(email, password);
+      } else {
+        const res = await requestInstructor({
+          fullName,
+          email,
+          password,
+          assignedCourses,
+        });
+        if (res.requiresEmailConfirmation) {
+          setInfoMessage(
+            'Account request submitted! Please confirm your email address, then wait for an Admin / Registrar to approve your instructor access.'
+          );
+          setFullName('');
+          setPassword('');
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in');
+      setError(err instanceof Error ? err.message : 'Unable to complete request');
     } finally {
       setSubmitting(false);
     }
@@ -40,9 +87,11 @@ export function LoginView() {
   const quickDemoLogin = async (role: 'admin' | 'instructor') => {
     const acc = DEMO_ACCOUNTS.find((a) => a.role === role);
     if (!acc) return;
+    setMode('signin');
     setEmail(acc.email);
     setPassword(acc.password);
     setError(null);
+    setInfoMessage(null);
     setSubmitting(true);
     try {
       await signIn(acc.email, acc.password);
@@ -62,7 +111,11 @@ export function LoginView() {
           aria-label="Toggle light or dark mode"
           className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
-          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+          {theme === 'dark' ? (
+            <Sun className="w-4 h-4 text-amber-400" />
+          ) : (
+            <Moon className="w-4 h-4 text-slate-600" />
+          )}
           <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
         </button>
       </div>
@@ -84,14 +137,40 @@ export function LoginView() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40">
+          <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'signin'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('request')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'request'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Request Instructor Account</span>
+            </button>
+          </div>
+
           {isDemoMode && (
-            <div className="mb-5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs text-amber-900 dark:text-amber-200">
-              <div className="flex items-start gap-2.5">
+            <div className="mb-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200">
+              <div className="flex items-start gap-2">
                 <Database className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
                   <p className="font-semibold">Local IndexedDB Demo Mode Active</p>
                   <p className="mt-0.5 text-amber-800/90 dark:text-amber-300/90">
-                    Supabase environment variables are not configured. Data persists locally in IndexedDB/localStorage.
+                    Supabase environment variables are not configured. Data persists locally.
                   </p>
                 </div>
               </div>
@@ -108,7 +187,40 @@ export function LoginView() {
             </div>
           )}
 
+          {infoMessage && (
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-800 dark:text-emerald-300"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{infoMessage}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'request' && (
+              <div>
+                <label
+                  htmlFor="reg-fullname"
+                  className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5"
+                >
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <input
+                    id="reg-fullname"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g., Engr. Elena Reyes"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label
                 htmlFor="login-email"
@@ -144,25 +256,63 @@ export function LoginView() {
                   id="login-password"
                   type="password"
                   required
-                  autoComplete="current-password"
+                  minLength={mode === 'request' ? 6 : undefined}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={mode === 'request' ? 'Min. 6 characters' : 'Enter your password'}
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
             </div>
+
+            {mode === 'request' && (
+              <div>
+                <p className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
+                  Assigned / Primary Diploma Program(s)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {DIPLOMA_PROGRAMS.map((prog) => {
+                    const selected = assignedCourses.includes(prog.code);
+                    return (
+                      <button
+                        key={prog.code}
+                        type="button"
+                        onClick={() => toggleCourse(prog.code)}
+                        title={prog.name}
+                        className={`rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                          selected
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {prog.code}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Your account will remain pending until approved by an Admin / Registrar.
+                </p>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={submitting}
               className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors cursor-pointer"
             >
-              {submitting ? 'Signing in…' : 'Sign In to Workspace'}
+              {submitting
+                ? mode === 'signin'
+                  ? 'Signing in…'
+                  : 'Submitting Request…'
+                : mode === 'signin'
+                ? 'Sign In to Workspace'
+                : 'Submit Instructor Request'}
             </button>
           </form>
 
-          {isDemoMode && (
+          {mode === 'signin' && isDemoMode && (
             <div className="mt-5 border-t border-slate-200 dark:border-slate-800 pt-4">
               <p className="mb-2.5 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                 Quick Demo Role Access

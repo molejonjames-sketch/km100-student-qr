@@ -20,10 +20,22 @@ create table if not exists public.profiles (
   email text not null unique,
   full_name text not null,
   role text not null default 'instructor' check (role in ('admin', 'instructor')),
+  approval_status text not null default 'pending' check (
+    approval_status in ('pending', 'approved', 'rejected')
+  ),
+  assigned_courses text[] not null default '{}'::text[],
   department text default 'Academic Operations',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe idempotent migrations if profiles table already existed
+alter table public.profiles
+  add column if not exists approval_status text not null default 'pending'
+  check (approval_status in ('pending', 'approved', 'rejected'));
+
+alter table public.profiles
+  add column if not exists assigned_courses text[] not null default '{}'::text[];
 
 comment on table public.profiles is
   'Staff profiles (admin / instructor) linked 1:1 with auth.users. Students do not log in.';
@@ -167,17 +179,33 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  requested_role text;
+  requested_courses text[];
 begin
-  insert into public.profiles (id, email, full_name, role)
+  requested_role := case
+    when (new.raw_user_meta_data ->> 'role') = 'admin' then 'admin'
+    else 'instructor'
+  end;
+
+  select coalesce(array_agg(elem::text), '{}'::text[])
+  into requested_courses
+  from jsonb_array_elements_text(
+    case
+      when jsonb_typeof(new.raw_user_meta_data -> 'assigned_courses') = 'array'
+        then new.raw_user_meta_data -> 'assigned_courses'
+      else '[]'::jsonb
+    end
+  ) as elem;
+
+  insert into public.profiles (id, email, full_name, role, approval_status, assigned_courses)
   values (
     new.id,
     coalesce(new.email, ''),
     coalesce(new.raw_user_meta_data ->> 'full_name', split_part(coalesce(new.email, 'User'), '@', 1)),
-    case
-      when (new.raw_user_meta_data ->> 'role') in ('admin', 'instructor')
-        then new.raw_user_meta_data ->> 'role'
-      else 'instructor'
-    end
+    requested_role,
+    case when requested_role = 'admin' then 'approved' else 'pending' end,
+    requested_courses
   )
   on conflict (id) do nothing;
   return new;
@@ -219,7 +247,15 @@ stable
 security definer
 set search_path = public
 as $$
-  select coalesce(public.current_user_role() in ('admin', 'instructor'), false);
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and (
+        role = 'admin'
+        or (role = 'instructor' and approval_status = 'approved')
+      )
+  );
 $$;
 
 -- ----------------------------------------------------------------------------
@@ -253,22 +289,58 @@ create policy "profiles_update_self_or_admin"
   to authenticated
   using (id = auth.uid() or public.is_admin())
   with check (
-    -- Non-admins cannot escalate their own role
-    (id = auth.uid() and role = (select p.role from public.profiles p where p.id = auth.uid()))
+    -- Non-admins cannot escalate their own role or self-approve
+    (
+      id = auth.uid()
+      and role = (select p.role from public.profiles p where p.id = auth.uid())
+      and approval_status = (select p.approval_status from public.profiles p where p.id = auth.uid())
+    )
     or public.is_admin()
   );
 
 drop policy if exists "profiles_admin_insert" on public.profiles;
-create policy "profiles_admin_insert"
+drop policy if exists "profiles_insert_pending_or_admin" on public.profiles;
+create policy "profiles_insert_pending_or_admin"
   on public.profiles for insert
   to authenticated
-  with check (public.is_admin());
+  with check (
+    public.is_admin()
+    or (id = auth.uid() and role = 'instructor' and approval_status = 'pending')
+  );
 
 drop policy if exists "profiles_admin_delete" on public.profiles;
 create policy "profiles_admin_delete"
   on public.profiles for delete
   to authenticated
   using (public.is_admin());
+
+-- RPC to permanently delete an instructor from auth.users (cascades to profiles)
+create or replace function public.delete_instructor_account(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only Admin / Registrar accounts can delete instructor accounts.';
+  end if;
+
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot delete your own currently signed-in account.';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles where id = target_user_id and role = 'instructor'
+  ) then
+    raise exception 'Target instructor profile not found.';
+  end if;
+
+  delete from auth.users where id = target_user_id;
+end;
+$$;
+
+grant execute on function public.delete_instructor_account(uuid) to authenticated;
 
 -- STUDENTS POLICIES
 -- Both admin and instructor can view students (needed for QR validation and class roll call).

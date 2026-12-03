@@ -1,3 +1,4 @@
+import { AccountStatusGate } from './components/AccountStatusGate';
 import { LoginView } from './components/LoginView';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -14,7 +15,18 @@ function AppGate() {
     );
   }
 
-  return user ? <WorkspaceShell user={user} /> : <LoginView />;
+  if (!user) {
+    return <LoginView />;
+  }
+
+  if (
+    user.approval_status === 'rejected' ||
+    (user.role === 'instructor' && user.approval_status !== 'approved')
+  ) {
+    return <AccountStatusGate user={user} />;
+  }
+
+  return <WorkspaceShell user={user} />;
 }
 
 export function App() {

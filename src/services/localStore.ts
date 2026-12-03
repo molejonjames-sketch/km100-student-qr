@@ -1,5 +1,5 @@
 import type { ClassSession, SessionAttendance, Student, UserProfile } from '../types';
-import { createSeedData } from './demoSeed';
+import { createSeedData, DEMO_ACCOUNTS, type DemoAccount } from './demoSeed';
 
 const DB_NAME = 'km100-student-qr-db';
 const DB_VERSION = 1;
@@ -13,6 +13,7 @@ export interface LocalSnapshot {
   sessions: ClassSession[];
   attendance: SessionAttendance[];
   batches: string[];
+  profiles: DemoAccount[];
 }
 
 function openDb(): Promise<IDBDatabase | null> {
@@ -86,11 +87,18 @@ function lsSet<T>(key: string, value: T): void {
 export async function loadLocalSnapshot(): Promise<LocalSnapshot> {
   const fromIdb = await idbGet<LocalSnapshot>('snapshot');
   if (fromIdb && Array.isArray(fromIdb.students)) {
+    if (!Array.isArray(fromIdb.profiles)) {
+      fromIdb.profiles = DEMO_ACCOUNTS.map((a) => ({ ...a }));
+      await saveLocalSnapshot(fromIdb);
+    }
     return fromIdb;
   }
 
   const fromLs = lsGet<LocalSnapshot>('snapshot');
   if (fromLs && Array.isArray(fromLs.students)) {
+    if (!Array.isArray(fromLs.profiles)) {
+      fromLs.profiles = DEMO_ACCOUNTS.map((a) => ({ ...a }));
+    }
     await idbSet('snapshot', fromLs);
     return fromLs;
   }
