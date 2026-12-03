@@ -1,0 +1,479 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  ClipboardList,
+  Database,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  QrCode,
+  Radio,
+  Sun,
+  Users,
+} from 'lucide-react';
+import { INSTITUTION_NAME } from '../constants/programs';
+import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
+import {
+  addBatchSection,
+  createClassSession,
+  createStudent,
+  deleteClassSession,
+  deleteStudentCascade,
+  fetchAppData,
+  finalizeOrReopenSession,
+  regenerateStudentQrToken,
+  resetDemoDatabase,
+  subscribeToRealtimeUpdates,
+  updateStudent,
+  upsertAttendanceRecord,
+  type AppDataBundle,
+  type SessionPayload,
+  type StudentPayload,
+} from '../services/dataService';
+import type {
+  AttendanceStatus,
+  ClassSession,
+  ScanMethod,
+  Student,
+  UserProfile,
+} from '../types';
+import { computeDashboardKPIs } from '../utils/analytics';
+import { AttendanceLogsView } from './AttendanceLogsView';
+import { AttendanceWorkflowView } from './AttendanceWorkflowView';
+import { DashboardView } from './DashboardView';
+import { KpiBar } from './KpiBar';
+import { ProgramsBatchesView } from './ProgramsBatchesView';
+import { StudentDirectoryView } from './StudentDirectoryView';
+
+type TabKey = 'dashboard' | 'attendance' | 'students' | 'programs' | 'logs';
+
+interface WorkspaceShellProps {
+  user: UserProfile;
+}
+
+export function WorkspaceShell({ user }: WorkspaceShellProps) {
+  const { signOut, isDemoMode } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isAdmin = user.role === 'admin';
+
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    isAdmin ? 'dashboard' : 'attendance'
+  );
+  const [data, setData] = useState<AppDataBundle>({
+    students: [],
+    sessions: [],
+    attendance: [],
+    batches: [],
+  });
+  const [loadingData, setLoadingData] = useState(true);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [toastError, setToastError] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const bundle = await fetchAppData();
+      setData(bundle);
+      setSelectedSessionId((prev) =>
+        prev && bundle.sessions.some((s) => s.id === prev)
+          ? prev
+          : bundle.sessions[0]?.id ?? null
+      );
+    } catch (err) {
+      setToastError(err instanceof Error ? err.message : 'Failed to load workspace data');
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+    const unsubscribe = subscribeToRealtimeUpdates(() => {
+      void loadData();
+    });
+    return () => unsubscribe();
+  }, [loadData]);
+
+  const kpis = useMemo(
+    () => computeDashboardKPIs(data.students, data.sessions, data.attendance),
+    [data.students, data.sessions, data.attendance]
+  );
+
+  const navItems = useMemo(() => {
+    const base: Array<{
+      key: TabKey;
+      label: string;
+      shortLabel: string;
+      icon: typeof LayoutDashboard;
+    }> = [
+      { key: 'dashboard', label: 'Dashboard KPIs', shortLabel: 'Dashboard', icon: LayoutDashboard },
+      { key: 'attendance', label: 'QR Scan & Roll Call', shortLabel: 'Scan', icon: QrCode },
+      { key: 'logs', label: 'Attendance & Hours', shortLabel: 'Hours', icon: BarChart3 },
+    ];
+    if (isAdmin) {
+      base.splice(2, 0, {
+        key: 'students',
+        label: 'Student Directory',
+        shortLabel: 'Students',
+        icon: Users,
+      });
+      base.splice(3, 0, {
+        key: 'programs',
+        label: 'Programs & Batches',
+        shortLabel: 'Programs',
+        icon: BookOpen,
+      });
+    }
+    return base;
+  }, [isAdmin]);
+
+  const runAction = async (fn: () => Promise<void>) => {
+    setToastError(null);
+    try {
+      await fn();
+      await loadData();
+    } catch (err) {
+      setToastError(err instanceof Error ? err.message : 'Operation failed');
+    }
+  };
+
+  const handleSaveStudent = async (payload: StudentPayload, existingId?: string) => {
+    await runAction(async () => {
+      if (existingId) {
+        await updateStudent(existingId, payload, user);
+      } else {
+        await createStudent(payload, user);
+      }
+    });
+  };
+
+  const handleToggleStudentStatus = async (student: Student) => {
+    await runAction(async () => {
+      await updateStudent(
+        student.id,
+        { status: student.status === 'Active' ? 'Inactive' : 'Active' },
+        user
+      );
+    });
+  };
+
+  const handleReissueToken = async (student: Student): Promise<Student> => {
+    const updated = await regenerateStudentQrToken(student.id, user);
+    await loadData();
+    return updated;
+  };
+
+  const handleDeleteStudent = async (student: Student) => {
+    await runAction(async () => {
+      await deleteStudentCascade(student.id, user);
+    });
+  };
+
+  const handleAddBatch = async (batchName: string) => {
+    await runAction(async () => {
+      await addBatchSection(batchName, user);
+    });
+  };
+
+  const handleResetDemo = async () => {
+    await runAction(async () => {
+      const fresh = await resetDemoDatabase(user);
+      setData(fresh);
+      setSelectedSessionId(fresh.sessions[0]?.id ?? null);
+    });
+  };
+
+  const handleCreateSession = async (payload: SessionPayload): Promise<ClassSession> => {
+    const created = await createClassSession(payload);
+    await loadData();
+    return created;
+  };
+
+  const handleRecordAttendance = async (params: {
+    session: ClassSession;
+    studentId: string;
+    status: AttendanceStatus;
+    scanMethod: ScanMethod;
+    scannedAt?: string | null;
+    remarks?: string;
+  }) => {
+    await runAction(async () => {
+      await upsertAttendanceRecord({
+        ...params,
+        recordedBy: user.id,
+      });
+    });
+  };
+
+  const handleFinalizeOrReopen = async (
+    session: ClassSession,
+    action: 'finalized' | 'open',
+    pendingIds: string[]
+  ) => {
+    await runAction(async () => {
+      await finalizeOrReopenSession(session, action, user, pendingIds);
+    });
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    await runAction(async () => {
+      await deleteClassSession(sessionId, user);
+    });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 animate-workspace-enter pb-20 md:pb-0">
+      {/* Sticky Top Header — Sign Out & Controls always visible on mobile and desktop */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 dark:bg-blue-600 text-white shrink-0">
+              <QrCode className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                  <span className="sm:hidden">KM100 QR</span>
+                  <span className="hidden sm:inline">KM100 Student QR Attendance</span>
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${
+                    isDemoMode
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  }`}
+                >
+                  {isDemoMode ? (
+                    <>
+                      <Database className="h-2.5 w-2.5" />
+                      <span className="hidden xs:inline">Demo</span>
+                    </>
+                  ) : (
+                    <>
+                      <Radio className="h-2.5 w-2.5" />
+                      <span className="hidden xs:inline">Live</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <p className="hidden md:block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {INSTITUTION_NAME}
+              </p>
+            </div>
+          </div>
+
+          {/* Right Controls: Role badge, Theme toggle, Sign Out (never clipped) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span
+              className={`rounded-lg px-2 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide ${
+                isAdmin
+                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300'
+                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+              }`}
+            >
+              {user.role}
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle Light/Dark Theme"
+              title="Toggle Light/Dark Theme"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4 text-slate-600" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              aria-label="Sign Out"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer shrink-0"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Body with Desktop Sidebar */}
+      <div className="mx-auto w-full max-w-[1440px] flex-1 flex">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:flex w-60 shrink-0 flex-col justify-between border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+          <nav aria-label="Primary Sidebar Navigation" className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveTab(item.key)}
+                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                  {user.full_name}
+                </p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Workspace Main Pane */}
+        <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 space-y-5">
+          {toastError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2"
+            >
+              <span>{toastError}</span>
+              <button
+                type="button"
+                onClick={() => setToastError(null)}
+                className="font-bold hover:underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* Real-Time KPI Bar */}
+          <KpiBar kpis={kpis} />
+
+          {loadingData ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              Loading KM100 workspace…
+            </div>
+          ) : (
+            <>
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  user={user}
+                  students={data.students}
+                  sessions={data.sessions}
+                  attendance={data.attendance}
+                  onNavigate={(tab) => setActiveTab(tab)}
+                  onOpenSession={(sid) => {
+                    setSelectedSessionId(sid);
+                    setActiveTab('attendance');
+                  }}
+                />
+              )}
+
+              {activeTab === 'attendance' && (
+                <AttendanceWorkflowView
+                  user={user}
+                  students={data.students}
+                  sessions={data.sessions}
+                  attendance={data.attendance}
+                  batches={data.batches}
+                  selectedSessionId={selectedSessionId}
+                  onSelectSession={setSelectedSessionId}
+                  onCreateSession={handleCreateSession}
+                  onRecordAttendance={handleRecordAttendance}
+                  onFinalizeOrReopen={handleFinalizeOrReopen}
+                  onDeleteSession={handleDeleteSession}
+                />
+              )}
+
+              {activeTab === 'students' && isAdmin && (
+                <StudentDirectoryView
+                  students={data.students}
+                  batches={data.batches}
+                  isAdmin={isAdmin}
+                  onSaveStudent={handleSaveStudent}
+                  onToggleStatus={handleToggleStudentStatus}
+                  onReissueToken={handleReissueToken}
+                  onDeleteStudent={handleDeleteStudent}
+                />
+              )}
+
+              {activeTab === 'programs' && isAdmin && (
+                <ProgramsBatchesView
+                  students={data.students}
+                  batches={data.batches}
+                  isAdmin={isAdmin}
+                  isDemoMode={isDemoMode}
+                  onAddBatch={handleAddBatch}
+                  onResetDemo={handleResetDemo}
+                />
+              )}
+
+              {activeTab === 'logs' && (
+                <AttendanceLogsView
+                  students={data.students}
+                  sessions={data.sessions}
+                  attendance={data.attendance}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Tab Bar — Always visible & unclipped on mobile viewports */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"
+      >
+        <div
+          className={`grid ${
+            navItems.length === 5 ? 'grid-cols-5' : 'grid-cols-3'
+          } h-16 px-1`}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,371 @@
+import { useMemo, useState } from 'react';
+import {
+  Clock,
+  Download,
+  FileSpreadsheet,
+  Search,
+} from 'lucide-react';
+import { DIPLOMA_PROGRAMS, PROGRAM_MAP } from '../constants/programs';
+import type {
+  ClassSession,
+  ProgramCode,
+  SessionAttendance,
+  Student,
+  TimeRangeFilter,
+} from '../types';
+import { computeTrainingSummaries } from '../utils/analytics';
+import {
+  exportAttendanceSummaryToXlsx,
+  exportScanHistoryToCsv,
+} from '../utils/export';
+import {
+  formatManilaDateTime,
+  formatTrainingHours,
+  getManilaPeriodBounds,
+} from '../utils/time';
+
+interface AttendanceLogsViewProps {
+  students: Student[];
+  sessions: ClassSession[];
+  attendance: SessionAttendance[];
+}
+
+export function AttendanceLogsView({
+  students,
+  sessions,
+  attendance,
+}: AttendanceLogsViewProps) {
+  const [range, setRange] = useState<TimeRangeFilter>('week');
+  const [programFilter, setProgramFilter] = useState<ProgramCode | 'ALL'>('ALL');
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'hours' | 'history'>('hours');
+
+  const summaries = useMemo(
+    () => computeTrainingSummaries(students, sessions, attendance),
+    [students, sessions, attendance]
+  );
+
+  const studentMap = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
+  const sessionMap = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
+  const bounds = useMemo(() => getManilaPeriodBounds(), []);
+
+  const filteredSummaries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return summaries.filter((item) => {
+      if (programFilter !== 'ALL' && item.student.program_code !== programFilter) return false;
+      if (q) {
+        const match =
+          item.student.full_name.toLowerCase().includes(q) ||
+          item.student.student_code.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [summaries, programFilter, search]);
+
+  const filteredLogs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return attendance
+      .filter((rec) => {
+        const st = studentMap.get(rec.student_id);
+        const sess = sessionMap.get(rec.session_id);
+        if (!st || !sess) return false;
+        if (programFilter !== 'ALL' && sess.program_code !== programFilter) return false;
+
+        if (range === 'today' && sess.session_date !== bounds.today) return false;
+        if (
+          range === 'week' &&
+          (sess.session_date < bounds.weekStart || sess.session_date > bounds.weekEnd)
+        ) {
+          return false;
+        }
+        if (range === 'month' && !sess.session_date.startsWith(bounds.monthPrefix)) return false;
+
+        if (q) {
+          const match =
+            st.full_name.toLowerCase().includes(q) ||
+            st.student_code.toLowerCase().includes(q) ||
+            sess.subject_title.toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (b.scanned_at ?? b.updated_at).localeCompare(a.scanned_at ?? a.updated_at));
+  }, [attendance, studentMap, sessionMap, programFilter, range, bounds, search]);
+
+  const totalRangeMinutes = useMemo(() => {
+    return filteredSummaries.reduce((acc, item) => {
+      if (range === 'today') return acc + item.todayMinutes;
+      if (range === 'week') return acc + item.weekMinutes;
+      return acc + item.monthMinutes;
+    }, 0);
+  }, [filteredSummaries, range]);
+
+  const rangeLabel =
+    range === 'today' ? 'Today' : range === 'week' ? 'This Week' : 'This Month';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Attendance Logs &amp; Training Hours (Asia/Manila)
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Total accumulated hours ({rangeLabel}):{' '}
+            <span className="font-bold text-blue-600 dark:text-blue-400">
+              {formatTrainingHours(totalRangeMinutes)}
+            </span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              exportAttendanceSummaryToXlsx(filteredSummaries, filteredLogs, sessions, students)
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <span>Export Hours (.xlsx)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => exportScanHistoryToCsv(filteredLogs, sessions, students)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <Download className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <span>Scan History (.csv)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+            {(
+              [
+                ['hours', 'Training Hours'],
+                ['history', 'Scan & Roll-Call History'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  tab === key
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+            {(
+              [
+                ['today', 'Today'],
+                ['week', 'This Week'],
+                ['month', 'Monthly'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setRange(key)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  range === key
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student or subject…"
+              className="w-full sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <select
+            aria-label="Filter logs by program"
+            value={programFilter}
+            onChange={(e) => setProgramFilter(e.target.value as ProgramCode | 'ALL')}
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white focus:border-blue-500 focus:outline-none"
+          >
+            <option value="ALL">All Programs</option>
+            {DIPLOMA_PROGRAMS.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.code}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {tab === 'hours' ? (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 font-semibold">
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-3 py-3">Program / Cohort</th>
+                  <th className="px-3 py-3">Today</th>
+                  <th className="px-3 py-3">This Week</th>
+                  <th className="px-3 py-3">Monthly</th>
+                  <th className="px-3 py-3 text-center">P / L / A / E</th>
+                  <th className="px-4 py-3">Last Scanned (Manila)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredSummaries.map((item) => {
+                  const prog = PROGRAM_MAP[item.student.program_code];
+                  return (
+                    <tr
+                      key={item.student.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {item.student.full_name}
+                        </p>
+                        <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          {item.student.student_code}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold text-white mr-1.5"
+                          style={{ backgroundColor: prog?.accentColor ?? '#2563eb' }}
+                        >
+                          {item.student.program_code}
+                        </span>
+                        <span className="text-slate-600 dark:text-slate-300">
+                          {item.student.year_level} · {item.student.batch_section}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-100">
+                        {formatTrainingHours(item.todayMinutes)}
+                      </td>
+                      <td className="px-3 py-3 font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        {formatTrainingHours(item.weekMinutes)}
+                      </td>
+                      <td className="px-3 py-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        {formatTrainingHours(item.monthMinutes)}
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                        {item.presentCount} / {item.lateCount} / {item.absentCount} /{' '}
+                        {item.excusedCount}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        {formatManilaDateTime(item.lastScannedAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+          {filteredLogs.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              <Clock className="mx-auto h-7 w-7 text-slate-400 mb-2" />
+              No scan or roll-call records in {rangeLabel.toLowerCase()}.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 font-semibold">
+                    <th className="px-4 py-3">Date &amp; Subject</th>
+                    <th className="px-3 py-3">Student</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3">Method</th>
+                    <th className="px-3 py-3">Hours</th>
+                    <th className="px-3 py-3">Scanned At (Manila)</th>
+                    <th className="px-4 py-3">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredLogs.map((rec) => {
+                    const st = studentMap.get(rec.student_id);
+                    const sess = sessionMap.get(rec.session_id);
+                    if (!st || !sess) return null;
+                    const badgeClass =
+                      rec.status === 'Present'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : rec.status === 'Late'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                        : rec.status === 'Excused'
+                        ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                        : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+
+                    return (
+                      <tr
+                        key={rec.id}
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-slate-900 dark:text-white">
+                            {sess.subject_title}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {sess.session_date} · {sess.program_code} ({sess.year_level})
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-semibold text-slate-900 dark:text-white">
+                            {st.full_name}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            {st.student_code}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>
+                            {rec.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 uppercase font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                          {rec.scan_method.replace('_', ' ')}
+                        </td>
+                        <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
+                          {formatTrainingHours(rec.training_minutes)}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                          {formatManilaDateTime(rec.scanned_at)}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                          {rec.remarks || '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
