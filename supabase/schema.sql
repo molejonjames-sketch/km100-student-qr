@@ -223,6 +223,15 @@ as $$
 $$;
 
 -- ----------------------------------------------------------------------------
+-- TABLE GRANTS FOR AUTHENTICATED ROLE (Required alongside RLS policies)
+-- ----------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.students to authenticated;
+grant select, insert, update, delete on public.class_sessions to authenticated;
+grant select, insert, update, delete on public.session_attendance to authenticated;
+
+-- ----------------------------------------------------------------------------
 -- ROW-LEVEL SECURITY (RLS) POLICIES
 -- ----------------------------------------------------------------------------
 alter table public.profiles enable row level security;
