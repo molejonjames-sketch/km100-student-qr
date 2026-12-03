@@ -82,8 +82,17 @@ export function AttendanceWorkflowView({
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
 
   // Step 1 form state
+  const availablePrograms = useMemo(() => {
+    if (user.role === 'instructor' && user.assigned_courses.length > 0) {
+      return DIPLOMA_PROGRAMS.filter((p) => user.assigned_courses.includes(p.code));
+    }
+    return DIPLOMA_PROGRAMS;
+  }, [user]);
+
   const [sessionDate, setSessionDate] = useState(today);
-  const [programCode, setProgramCode] = useState<ProgramCode>('DCET');
+  const [programCode, setProgramCode] = useState<ProgramCode>(
+    availablePrograms[0]?.code ?? 'DCET'
+  );
   const [yearLevel, setYearLevel] = useState<YearLevel>('1st Year');
   const [batchSection, setBatchSection] = useState(batches[0] ?? 'Batch 2026-A');
   const [subjectTitle, setSubjectTitle] = useState('');
@@ -385,7 +394,7 @@ export function AttendanceWorkflowView({
                   onChange={(e) => setProgramCode(e.target.value as ProgramCode)}
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
                 >
-                  {DIPLOMA_PROGRAMS.map((p) => (
+                  {availablePrograms.map((p) => (
                     <option key={p.code} value={p.code}>
                       {p.code} — {p.name}
                     </option>
@@ -643,14 +652,14 @@ export function AttendanceWorkflowView({
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
                 {[
                   { label: 'Total', value: counters.total, cls: 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' },
-                  { label: 'Scanned', value: counters.scanned, cls: 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300' },
-                  { label: 'Present', value: counters.present, cls: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' },
-                  { label: 'Late', value: counters.late, cls: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' },
-                  { label: 'Absent', value: counters.absent, cls: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' },
-                  { label: 'Excused', value: counters.excused, cls: 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300' },
+                  { label: 'Scanned', value: counters.scanned, cls: 'bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300' },
+                  { label: 'Present', value: counters.present, cls: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' },
+                  { label: 'Late', value: counters.late, cls: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' },
+                  { label: 'Absent', value: counters.absent, cls: 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300' },
+                  { label: 'Excused', value: counters.excused, cls: 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300' },
                 ].map((c) => (
                   <div key={c.label} className={`rounded-xl px-2 py-2 ${c.cls}`}>
-                    <p className="text-base font-bold">{c.value}</p>
+                    <p className="text-base font-bold font-mono-tabular">{c.value}</p>
                     <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
                       {c.label}
                     </p>
@@ -704,7 +713,7 @@ export function AttendanceWorkflowView({
                           </div>
 
                           {/* Status Selector Pills */}
-                          <div className="flex flex-wrap items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {(['Present', 'Late', 'Absent', 'Excused'] as AttendanceStatus[]).map(
                               (st) => {
                                 const selected = record?.status === st;
@@ -723,7 +732,7 @@ export function AttendanceWorkflowView({
                                     type="button"
                                     disabled={isLocked}
                                     onClick={() => void handleManualRollCallStatus(student, st)}
-                                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                    className={`min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                                       selected
                                         ? activeStyles
                                         : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'

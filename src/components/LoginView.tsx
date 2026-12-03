@@ -103,13 +103,13 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8 transition-colors">
+    <div className="min-h-dvh flex flex-col justify-center bg-[var(--km-bg)] px-4 py-8 transition-colors">
       <div className="absolute top-4 right-4">
         <button
           type="button"
           onClick={toggleTheme}
           aria-label="Toggle light or dark mode"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] transition-colors cursor-pointer"
         >
           {theme === 'dark' ? (
             <Sun className="w-4 h-4 text-amber-400" />
@@ -121,22 +121,22 @@ export function LoginView() {
       </div>
 
       <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 dark:bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-            <QrCode className="h-7 w-7" />
+        <div className="mb-5 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--km-primary)] text-white shadow-xs">
+            <QrCode className="h-6 w-6" />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--km-primary)] dark:text-blue-400">
             {INSTITUTION_NAME}
           </p>
-          <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="mt-1 text-lg sm:text-xl font-bold tracking-tight text-[var(--km-text)]">
             {SYSTEM_TITLE}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-            Authorized staff portal for Registrars, Admins, and Class Instructors
+          <p className="mt-1 text-xs text-[var(--km-text-muted)]">
+            Registrar, Admin &amp; Class Instructor Operations Portal
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40">
+        <div className="rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5 sm:p-6 shadow-xs">
           <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
             <button
               type="button"
@@ -300,7 +300,7 @@ export function LoginView() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
             >
               {submitting
                 ? mode === 'signin'

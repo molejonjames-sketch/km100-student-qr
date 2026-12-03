@@ -343,13 +343,23 @@ $$;
 grant execute on function public.delete_instructor_account(uuid) to authenticated;
 
 -- STUDENTS POLICIES
--- Both admin and instructor can view students (needed for QR validation and class roll call).
--- Only admin can register, update, deactivate, or delete student profiles.
+-- Admins can view/manage all students.
+-- Approved instructors can view only students in their assigned_courses.
 drop policy if exists "students_select_staff" on public.students;
 create policy "students_select_staff"
   on public.students for select
   to authenticated
-  using (public.is_staff());
+  using (
+    public.is_admin()
+    or (
+      public.is_staff()
+      and exists (
+        select 1 from public.profiles p
+        where p.id = auth.uid()
+          and students.program_code = any(p.assigned_courses)
+      )
+    )
+  );
 
 drop policy if exists "students_insert_admin_only" on public.students;
 create policy "students_insert_admin_only"
@@ -371,14 +381,16 @@ create policy "students_delete_admin_only"
   using (public.is_admin());
 
 -- CLASS SESSIONS POLICIES
--- Both admin and instructor can view and create class sessions.
--- Instructors can update/finalize/reopen their own sessions (or any open session if unassigned);
--- Admins can update any session and delete sessions.
+-- Admins can view/manage all class sessions.
+-- Approved instructors only view/manage their own class sessions (or unassigned ones).
 drop policy if exists "class_sessions_select_staff" on public.class_sessions;
 create policy "class_sessions_select_staff"
   on public.class_sessions for select
   to authenticated
-  using (public.is_staff());
+  using (
+    public.is_admin()
+    or (public.is_staff() and (instructor_id = auth.uid() or instructor_id is null))
+  );
 
 drop policy if exists "class_sessions_insert_staff" on public.class_sessions;
 create policy "class_sessions_insert_staff"
@@ -406,13 +418,23 @@ create policy "class_sessions_delete_admin_only"
   using (public.is_admin());
 
 -- SESSION ATTENDANCE POLICIES
--- Both admin and instructor can view, insert (QR scan / roll call), and update attendance records.
--- Only admin can hard-delete attendance records (instructors mark Absent/Excused instead).
+-- Admins can view/manage all attendance records.
+-- Approved instructors can view/insert/update attendance only for their own sessions.
 drop policy if exists "session_attendance_select_staff" on public.session_attendance;
 create policy "session_attendance_select_staff"
   on public.session_attendance for select
   to authenticated
-  using (public.is_staff());
+  using (
+    public.is_admin()
+    or (
+      public.is_staff()
+      and exists (
+        select 1 from public.class_sessions cs
+        where cs.id = session_attendance.session_id
+          and (cs.instructor_id = auth.uid() or cs.instructor_id is null)
+      )
+    )
+  );
 
 drop policy if exists "session_attendance_insert_staff" on public.session_attendance;
 create policy "session_attendance_insert_staff"

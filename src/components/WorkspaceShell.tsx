@@ -262,13 +262,13 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 animate-workspace-enter pb-20 md:pb-0">
+    <div className="min-h-dvh flex flex-col bg-[var(--km-bg)] text-[var(--km-text)] animate-workspace-enter pb-20 md:pb-0">
       {/* Sticky Top Header — Sign Out & Controls always visible on mobile and desktop */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--km-border)] bg-[var(--km-surface)]">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 dark:bg-blue-600 text-white shrink-0">
-              <QrCode className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--km-primary)] text-white shrink-0">
+              <QrCode className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -354,10 +354,10 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`w-full min-h-[42px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-[var(--km-primary)] text-white'
+                      : 'text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] hover:text-[var(--km-text)]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -491,6 +491,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
 
               {activeTab === 'logs' && (
                 <AttendanceLogsView
+                  user={user}
                   students={data.students}
                   sessions={data.sessions}
                   attendance={data.attendance}

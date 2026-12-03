@@ -66,32 +66,39 @@ export function DashboardView({
     [summaries]
   );
 
+  const visiblePrograms = useMemo(() => {
+    if (user.role === 'instructor' && user.assigned_courses.length > 0) {
+      return DIPLOMA_PROGRAMS.filter((p) => user.assigned_courses.includes(p.code));
+    }
+    return DIPLOMA_PROGRAMS;
+  }, [user]);
+
   return (
-    <div className="space-y-5">
-      {/* Welcome / Quick Action Banner */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white p-5 shadow-md">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-4">
+      {/* Compact Institutional Operations Header Strip */}
+      <div className="rounded-xl border border-[var(--km-border)] bg-[var(--km-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--km-primary)] dark:text-blue-400 font-mono-tabular">
               {formatSessionDateLabel(today)} · Asia/Manila (UTC+8)
             </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight">
-              Welcome, {user.full_name}
+            <h2 className="mt-0.5 text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
+              {user.full_name}
             </h2>
-            <p className="mt-1 text-xs text-slate-300 max-w-xl">
+            <p className="mt-0.5 text-xs text-[var(--km-text-muted)] max-w-xl">
               {user.role === 'admin'
-                ? 'Full Registrar & Admin workspace: manage 7 diploma programs, issue CR80 QR passes, run class roll calls, and export training hour reports.'
-                : 'Instructor Roll-Call workspace: start or select a class session, scan student QR badges, review pending students, and finalize attendance.'}
+                ? 'Registrar & Admin Operations: 7 diploma programs, CR80 QR passes, live roll calls, and training hour reports.'
+                : 'Class Instructor Terminal: start or select a class session, scan student QR badges, and finalize attendance.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('attendance')}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm cursor-pointer transition-colors"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
             >
-              <QrCode className="h-4 w-4" />
+              <QrCode className="h-4 w-4" aria-hidden="true" />
               <span>Start QR Scan &amp; Roll Call</span>
             </button>
 
@@ -99,9 +106,9 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('students')}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer transition-colors"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
               >
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4" aria-hidden="true" />
                 <span>Student Directory</span>
               </button>
             )}
@@ -261,7 +268,9 @@ export function DashboardView({
           <div className="flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              7 KM100 Diploma Programs Overview
+              {user.role === 'instructor'
+                ? 'Assigned Diploma Programs Overview'
+                : '7 KM100 Diploma Programs Overview'}
             </h3>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -273,7 +282,7 @@ export function DashboardView({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-          {DIPLOMA_PROGRAMS.map((prog) => {
+          {visiblePrograms.map((prog) => {
             const count = students.filter(
               (s) => s.program_code === prog.code && s.status === 'Active'
             ).length;

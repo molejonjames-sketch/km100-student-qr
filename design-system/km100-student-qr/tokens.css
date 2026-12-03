@@ -1,0 +1,33 @@
+:root {
+  --km-bg: #f8fafc;
+  --km-surface: #ffffff;
+  --km-surface-muted: #f1f5f9;
+  --km-border: #e2e8f0;
+  --km-border-strong: #cbd5e1;
+  --km-text: #0f172a;
+  --km-text-muted: #475569;
+  --km-primary: #1e3a5f;
+  --km-primary-hover: #172e4d;
+  --km-primary-fg: #ffffff;
+  --km-success: #15803d;
+  --km-warning: #b45309;
+  --km-danger: #be123c;
+  --km-font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --km-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark {
+  --km-bg: #090d16;
+  --km-surface: #111827;
+  --km-surface-muted: #1e293b;
+  --km-border: #1e293b;
+  --km-border-strong: #334155;
+  --km-text: #f8fafc;
+  --km-text-muted: #94a3b8;
+  --km-primary: #2563eb;
+  --km-primary-hover: #1d4ed8;
+  --km-primary-fg: #ffffff;
+  --km-success: #22c55e;
+  --km-warning: #f59e0b;
+  --km-danger: #f43f5e;
+}

@@ -286,22 +286,65 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
   const supabase = getSupabaseClient();
   if (!supabase) {
     const snap = await loadLocalSnapshot();
+    const isInstructor = actor?.role === 'instructor';
+    const visibleStudents = isInstructor
+      ? snap.students.filter((s) => actor.assigned_courses.includes(s.program_code))
+      : snap.students;
+    const visibleSessions = isInstructor
+      ? snap.sessions.filter(
+          (s) =>
+            s.instructor_id === actor.id ||
+            (!s.instructor_id && actor.assigned_courses.includes(s.program_code))
+        )
+      : snap.sessions;
+    const visibleSessionIds = new Set(visibleSessions.map((s) => s.id));
+    const visibleAttendance = isInstructor
+      ? snap.attendance.filter((a) => visibleSessionIds.has(a.session_id))
+      : snap.attendance;
+
     return {
-      students: snap.students,
-      sessions: snap.sessions,
-      attendance: snap.attendance,
+      students: visibleStudents,
+      sessions: visibleSessions,
+      attendance: visibleAttendance,
       batches: snap.batches,
       profiles: snap.profiles.map(({ password: _pw, ...p }) => normalizeProfile(p)),
     };
   }
 
+  const isInstructor = actor?.role === 'instructor';
+  const assignedCourses = actor?.assigned_courses ?? [];
+
+  const studentsQuery = supabase
+    .from('students')
+    .select('*')
+    .order('student_code', { ascending: true });
+
+  if (isInstructor) {
+    if (assignedCourses.length === 0) {
+      return {
+        students: [],
+        sessions: [],
+        attendance: [],
+        batches: [...DEFAULT_BATCH_SECTIONS],
+        profiles: [],
+      };
+    }
+    studentsQuery.in('program_code', assignedCourses);
+  }
+
+  const sessionsQuery = supabase
+    .from('class_sessions')
+    .select('*')
+    .order('session_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (isInstructor) {
+    sessionsQuery.eq('instructor_id', actor.id);
+  }
+
   const [studentsRes, sessionsRes, attendanceRes, profilesRes] = await Promise.all([
-    supabase.from('students').select('*').order('student_code', { ascending: true }),
-    supabase
-      .from('class_sessions')
-      .select('*')
-      .order('session_date', { ascending: false })
-      .order('created_at', { ascending: false }),
+    studentsQuery,
+    sessionsQuery,
     supabase
       .from('session_attendance')
       .select('*')
@@ -317,7 +360,11 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
 
   const students = (studentsRes.data ?? []) as Student[];
   const sessions = (sessionsRes.data ?? []) as ClassSession[];
-  const attendance = (attendanceRes.data ?? []) as SessionAttendance[];
+  const sessionIds = new Set(sessions.map((s) => s.id));
+  const rawAttendance = (attendanceRes.data ?? []) as SessionAttendance[];
+  const attendance = isInstructor
+    ? rawAttendance.filter((a) => sessionIds.has(a.session_id))
+    : rawAttendance;
   const profiles = ((profilesRes.data ?? []) as Partial<UserProfile>[]).map(normalizeProfile);
 
   const batchSet = new Set<string>(DEFAULT_BATCH_SECTIONS);

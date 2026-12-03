@@ -12,6 +12,7 @@ import type {
   SessionAttendance,
   Student,
   TimeRangeFilter,
+  UserProfile,
 } from '../types';
 import { computeTrainingSummaries } from '../utils/analytics';
 import {
@@ -25,12 +26,14 @@ import {
 } from '../utils/time';
 
 interface AttendanceLogsViewProps {
+  user: UserProfile;
   students: Student[];
   sessions: ClassSession[];
   attendance: SessionAttendance[];
 }
 
 export function AttendanceLogsView({
+  user,
   students,
   sessions,
   attendance,
@@ -210,7 +213,10 @@ export function AttendanceLogsView({
             className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white focus:border-blue-500 focus:outline-none"
           >
             <option value="ALL">All Programs</option>
-            {DIPLOMA_PROGRAMS.map((p) => (
+            {(user.role === 'instructor' && user.assigned_courses.length > 0
+              ? DIPLOMA_PROGRAMS.filter((p) => user.assigned_courses.includes(p.code))
+              : DIPLOMA_PROGRAMS
+            ).map((p) => (
               <option key={p.code} value={p.code}>
                 {p.code}
               </option>
@@ -261,20 +267,20 @@ export function AttendanceLogsView({
                           {item.student.year_level} · {item.student.batch_section}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-100">
+                      <td className="px-3 py-3 font-mono-tabular font-semibold text-slate-800 dark:text-slate-100">
                         {formatTrainingHours(item.todayMinutes)}
                       </td>
-                      <td className="px-3 py-3 font-mono font-semibold text-blue-700 dark:text-blue-400">
+                      <td className="px-3 py-3 font-mono-tabular font-semibold text-[#1E3A5F] dark:text-blue-400">
                         {formatTrainingHours(item.weekMinutes)}
                       </td>
-                      <td className="px-3 py-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                      <td className="px-3 py-3 font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
                         {formatTrainingHours(item.monthMinutes)}
                       </td>
-                      <td className="px-3 py-3 text-center font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                      <td className="px-3 py-3 text-center font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300">
                         {item.presentCount} / {item.lateCount} / {item.absentCount} /{' '}
                         {item.excusedCount}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono-tabular text-slate-600 dark:text-slate-300 whitespace-nowrap">
                         {formatManilaDateTime(item.lastScannedAt)}
                       </td>
                     </tr>

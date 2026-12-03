@@ -234,7 +234,7 @@ export function StudentDirectoryView({
                       </span>
                     </div>
 
-                    <p className="text-xs font-mono font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
+                    <p className="text-xs font-mono-tabular font-semibold text-[#1E3A5F] dark:text-blue-400 mt-0.5">
                       {student.student_code}
                     </p>
 
