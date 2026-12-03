@@ -113,6 +113,18 @@ export async function saveLocalSnapshot(snapshot: LocalSnapshot): Promise<void> 
   lsSet('snapshot', snapshot);
 }
 
+/**
+ * Reads only the cached batch/section names without seeding demo data.
+ * Used in live Supabase mode to preserve batches created before a reload.
+ */
+export async function loadLocalBatches(): Promise<string[]> {
+  const fromIdb = await idbGet<LocalSnapshot>('snapshot');
+  if (fromIdb && Array.isArray(fromIdb.batches)) return fromIdb.batches;
+  const fromLs = lsGet<LocalSnapshot>('snapshot');
+  if (fromLs && Array.isArray(fromLs.batches)) return fromLs.batches;
+  return [];
+}
+
 export async function resetLocalSnapshot(): Promise<LocalSnapshot> {
   const seeded = createSeedData();
   await saveLocalSnapshot(seeded);

@@ -16,6 +16,7 @@ import { computeSessionDurationMinutes } from '../utils/time';
 import type { DemoAccount } from './demoSeed';
 import {
   loadDemoUser,
+  loadLocalBatches,
   loadLocalSnapshot,
   resetLocalSnapshot,
   saveDemoUser,
@@ -367,7 +368,10 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
     : rawAttendance;
   const profiles = ((profilesRes.data ?? []) as Partial<UserProfile>[]).map(normalizeProfile);
 
-  const batchSet = new Set<string>(DEFAULT_BATCH_SECTIONS);
+  const batchSet = new Set<string>([
+    ...DEFAULT_BATCH_SECTIONS,
+    ...(await loadLocalBatches()),
+  ]);
   for (const s of students) batchSet.add(s.batch_section);
   for (const sess of sessions) batchSet.add(sess.batch_section);
 

@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_GRACE_MINUTES,
-  DEFAULT_SESSION_DURATION_MINUTES,
   DIPLOMA_PROGRAMS,
   PROGRAM_MAP,
   YEAR_LEVELS,
@@ -190,7 +189,6 @@ export function AttendanceWorkflowView({
         start_time: startTime || null,
         end_time: endTime || null,
         grace_minutes: graceMinutes,
-        duration_minutes: DEFAULT_SESSION_DURATION_MINUTES,
         instructor_id: user.id,
         instructor_name: user.full_name,
       });
@@ -316,14 +314,16 @@ export function AttendanceWorkflowView({
   const handleSaveRemark = async (student: Student) => {
     if (!activeSession || activeSession.status === 'finalized') return;
     const existing = attendanceByStudent.get(student.id);
+    // No attendance record yet: keep the draft locally until a status is chosen,
+    // otherwise merely typing a remark would wrongly mark the student Present.
+    if (!existing) return;
     const nextRemark = remarkDrafts[student.id] ?? '';
-    if (!existing && !nextRemark.trim()) return;
     await onRecordAttendance({
       session: activeSession,
       studentId: student.id,
-      status: existing?.status ?? 'Present',
-      scanMethod: existing?.scan_method ?? 'roll_call',
-      scannedAt: existing?.scanned_at ?? null,
+      status: existing.status,
+      scanMethod: existing.scan_method,
+      scannedAt: existing.scanned_at,
       remarks: nextRemark.trim(),
     });
   };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIPLOMA_PROGRAMS, YEAR_LEVELS } from '../../constants/programs';
+import { createClassSession } from '../../services/dataService';
 import { createSeedData } from '../../services/demoSeed';
 import { computeDashboardKPIs, computeTrainingSummaries } from '../analytics';
 import { generateQrToken, generateStudentCode, resolveStudentFromScanValue } from '../qr';
@@ -104,5 +105,32 @@ describe('Student Codes, QR Tokens, KPIs & Training Summaries', () => {
       (p) => p.role === 'instructor' && p.approval_status === 'pending'
     );
     expect(pendingInstructors.length).toBe(1);
+  });
+});
+
+describe('Class session creation', () => {
+  it('derives duration from start/end times when duration is not supplied', async () => {
+    const session = await createClassSession({
+      session_date: '2026-12-03',
+      program_code: 'DCET',
+      year_level: '1st Year',
+      batch_section: 'Batch 2026-A',
+      subject_title: 'Microcontroller Interfacing Lab',
+      start_time: '08:00',
+      end_time: '11:30',
+      grace_minutes: 15,
+      instructor_id: null,
+      instructor_name: 'Test Instructor',
+    });
+    expect(session.duration_minutes).toBe(210);
+  });
+
+  it('assigns the DCAT demo session to an instructor who actually teaches DCAT', () => {
+    const seed = createSeedData();
+    const dcatSession = seed.sessions.find((s) => s.id === 'sess-today-dcat');
+    expect(dcatSession).toBeDefined();
+    const instructor = seed.profiles.find((p) => p.id === dcatSession!.instructor_id);
+    expect(instructor?.full_name).toBe('Chef Marisol Dizon');
+    expect(instructor?.assigned_courses).toContain('DCAT');
   });
 });
