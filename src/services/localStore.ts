@@ -125,6 +125,23 @@ export async function loadLocalBatches(): Promise<string[]> {
   return [];
 }
 
+const DEFAULT_REMOVED_BATCHES = ['Batch 2026-A', 'Batch 2026-B'];
+
+export async function loadRemovedBatches(): Promise<string[]> {
+  const fromIdb = await idbGet<string[]>('removed_batches');
+  if (Array.isArray(fromIdb)) return fromIdb;
+  const fromLs = lsGet<string[]>('removed_batches');
+  if (Array.isArray(fromLs)) return fromLs;
+  await saveRemovedBatches(DEFAULT_REMOVED_BATCHES);
+  return [...DEFAULT_REMOVED_BATCHES];
+}
+
+export async function saveRemovedBatches(batches: string[]): Promise<void> {
+  const unique = Array.from(new Set(batches.map((b) => b.trim()).filter(Boolean)));
+  await idbSet('removed_batches', unique);
+  lsSet('removed_batches', unique);
+}
+
 export async function resetLocalSnapshot(): Promise<LocalSnapshot> {
   const seeded = createSeedData();
   await saveLocalSnapshot(seeded);

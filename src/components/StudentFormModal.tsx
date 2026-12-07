@@ -26,7 +26,7 @@ export function StudentFormModal({
     initialStudent?.year_level ?? '1st Year'
   );
   const [batchSection, setBatchSection] = useState(
-    initialStudent?.batch_section ?? batches[0] ?? 'Batch 2026-A'
+    initialStudent?.batch_section ?? batches[0] ?? 'Section A'
   );
   const [customBatch, setCustomBatch] = useState('');
   const [status, setStatus] = useState<StudentStatus>(initialStudent?.status ?? 'Active');
@@ -243,7 +243,7 @@ export function StudentFormModal({
                     setBatchSection('__custom__');
                     setCustomBatch(e.target.value);
                   }}
-                  placeholder="e.g., Batch 2026-C"
+                  placeholder="e.g., Section D"
                   className="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 />
               )}

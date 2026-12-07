@@ -74,10 +74,9 @@ export const PROGRAM_MAP: Record<ProgramCode, DiplomaProgram> = DIPLOMA_PROGRAMS
 export const YEAR_LEVELS: YearLevel[] = ['1st Year', '2nd Year', '3rd Year'];
 
 export const DEFAULT_BATCH_SECTIONS: string[] = [
-  'Batch 2026-A',
-  'Batch 2026-B',
   'Section A',
   'Section B',
+  'Section C',
 ];
 
 export const DEFAULT_GRACE_MINUTES = 15;

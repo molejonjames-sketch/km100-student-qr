@@ -18,9 +18,11 @@ import {
   loadDemoUser,
   loadLocalBatches,
   loadLocalSnapshot,
+  loadRemovedBatches,
   resetLocalSnapshot,
   saveDemoUser,
   saveLocalSnapshot,
+  saveRemovedBatches,
 } from './localStore';
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 
@@ -303,11 +305,19 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
       ? snap.attendance.filter((a) => visibleSessionIds.has(a.session_id))
       : snap.attendance;
 
+    const removedSet = new Set(await loadRemovedBatches());
+    const batchSet = new Set<string>([
+      ...DEFAULT_BATCH_SECTIONS,
+      ...snap.batches,
+    ]);
+    for (const s of snap.students) batchSet.add(s.batch_section);
+    for (const sess of snap.sessions) batchSet.add(sess.batch_section);
+
     return {
       students: visibleStudents,
       sessions: visibleSessions,
       attendance: visibleAttendance,
-      batches: snap.batches,
+      batches: Array.from(batchSet).filter((b) => !removedSet.has(b)),
       profiles: snap.profiles.map(({ password: _pw, ...p }) => normalizeProfile(p)),
     };
   }
@@ -368,6 +378,7 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
     : rawAttendance;
   const profiles = ((profilesRes.data ?? []) as Partial<UserProfile>[]).map(normalizeProfile);
 
+  const removedSet = new Set(await loadRemovedBatches());
   const batchSet = new Set<string>([
     ...DEFAULT_BATCH_SECTIONS,
     ...(await loadLocalBatches()),
@@ -379,7 +390,7 @@ export async function fetchAppData(actor?: UserProfile | null): Promise<AppDataB
     students,
     sessions,
     attendance,
-    batches: Array.from(batchSet),
+    batches: Array.from(batchSet).filter((b) => !removedSet.has(b)),
     profiles,
   };
 }
@@ -674,6 +685,11 @@ export async function addBatchSection(
   const clean = batchName.trim();
   if (!clean) return DEFAULT_BATCH_SECTIONS;
 
+  const removed = await loadRemovedBatches();
+  if (removed.includes(clean)) {
+    await saveRemovedBatches(removed.filter((b) => b !== clean));
+  }
+
   const snap = await loadLocalSnapshot();
   if (!snap.batches.includes(clean)) {
     const batches = [...snap.batches, clean];
@@ -681,6 +697,83 @@ export async function addBatchSection(
     return batches;
   }
   return snap.batches;
+}
+
+export async function renameBatchSection(
+  oldName: string,
+  newName: string,
+  actor: UserProfile
+): Promise<string[]> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only Admin / Registrar accounts can manage batches.');
+  }
+  const cleanOld = oldName.trim();
+  const cleanNew = newName.trim();
+  if (!cleanOld || !cleanNew || cleanOld === cleanNew) {
+    const snap = await loadLocalSnapshot();
+    return snap.batches;
+  }
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const [studentsErr, sessionsErr] = await Promise.all([
+      supabase
+        .from('students')
+        .update({ batch_section: cleanNew })
+        .eq('batch_section', cleanOld)
+        .then((r) => r.error),
+      supabase
+        .from('class_sessions')
+        .update({ batch_section: cleanNew })
+        .eq('batch_section', cleanOld)
+        .then((r) => r.error),
+    ]);
+    if (studentsErr) throw new Error(studentsErr.message);
+    if (sessionsErr) throw new Error(sessionsErr.message);
+  }
+
+  const removed = await loadRemovedBatches();
+  const nextRemoved = removed.filter((b) => b !== cleanNew);
+  if (!nextRemoved.includes(cleanOld)) {
+    nextRemoved.push(cleanOld);
+  }
+  await saveRemovedBatches(nextRemoved);
+
+  const snap = await loadLocalSnapshot();
+  const replaced = snap.batches.map((b) => (b === cleanOld ? cleanNew : b));
+  if (!replaced.includes(cleanNew)) replaced.push(cleanNew);
+  const batches = Array.from(new Set(replaced));
+
+  const students = snap.students.map((s) =>
+    s.batch_section === cleanOld ? { ...s, batch_section: cleanNew } : s
+  );
+  const sessions = snap.sessions.map((sess) =>
+    sess.batch_section === cleanOld ? { ...sess, batch_section: cleanNew } : sess
+  );
+
+  await saveLocalSnapshot({ ...snap, batches, students, sessions });
+  return batches;
+}
+
+export async function removeBatchSection(
+  batchName: string,
+  actor: UserProfile
+): Promise<string[]> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only Admin / Registrar accounts can manage batches.');
+  }
+  const clean = batchName.trim();
+  const snap = await loadLocalSnapshot();
+  if (!clean) return snap.batches;
+
+  const removed = await loadRemovedBatches();
+  if (!removed.includes(clean)) {
+    await saveRemovedBatches([...removed, clean]);
+  }
+
+  const batches = snap.batches.filter((b) => b !== clean);
+  await saveLocalSnapshot({ ...snap, batches });
+  return batches;
 }
 
 // ---------------------------------------------------------------------------

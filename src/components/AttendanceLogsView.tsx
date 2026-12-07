@@ -112,7 +112,7 @@ export function AttendanceLogsView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Attendance Logs &amp; Training Hours (Asia/Manila)
+            Attendance Logs &amp; Training Hours
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Total accumulated hours ({rangeLabel}):{' '}
@@ -237,7 +237,7 @@ export function AttendanceLogsView({
                   <th className="px-3 py-3">This Week</th>
                   <th className="px-3 py-3">Monthly</th>
                   <th className="px-3 py-3 text-center">P / L / A / E</th>
-                  <th className="px-4 py-3">Last Scanned (Manila)</th>
+                  <th className="px-4 py-3">Last Scanned</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -307,7 +307,7 @@ export function AttendanceLogsView({
                     <th className="px-3 py-3">Status</th>
                     <th className="px-3 py-3">Method</th>
                     <th className="px-3 py-3">Hours</th>
-                    <th className="px-3 py-3">Scanned At (Manila)</th>
+                    <th className="px-3 py-3">Scanned At</th>
                     <th className="px-4 py-3">Remarks</th>
                   </tr>
                 </thead>

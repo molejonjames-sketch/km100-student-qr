@@ -93,7 +93,7 @@ export function AttendanceWorkflowView({
     availablePrograms[0]?.code ?? 'DCET'
   );
   const [yearLevel, setYearLevel] = useState<YearLevel>('1st Year');
-  const [batchSection, setBatchSection] = useState(batches[0] ?? 'Batch 2026-A');
+  const [batchSection, setBatchSection] = useState(batches[0] ?? 'Section A');
   const [subjectTitle, setSubjectTitle] = useState('');
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('11:00');
@@ -374,7 +374,7 @@ export function AttendanceWorkflowView({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Session Date (Manila)
+                  Session Date
                 </label>
                 <input
                   type="date"

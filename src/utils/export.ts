@@ -69,7 +69,7 @@ export function exportAttendanceSummaryToXlsx(
     Late: item.lateCount,
     Absent: item.absentCount,
     Excused: item.excusedCount,
-    'Last Scanned (Manila)': formatManilaDateTime(item.lastScannedAt),
+    'Last Scanned': formatManilaDateTime(item.lastScannedAt),
   }));
 
   const logRows = attendance.map((rec) => {
@@ -86,7 +86,7 @@ export function exportAttendanceSummaryToXlsx(
       'Attendance Status': rec.status,
       Method: rec.scan_method,
       'Training Hours': formatTrainingHours(rec.training_minutes),
-      'Scanned At (Manila)': formatManilaDateTime(rec.scanned_at),
+      'Scanned At': formatManilaDateTime(rec.scanned_at),
       Remarks: rec.remarks || '',
     };
   });
@@ -148,7 +148,7 @@ export function exportSessionRollCallToXlsx(
     'Student Name': student.full_name,
     Status: record?.status ?? 'Pending Roll Call',
     Method: record?.scan_method ?? '—',
-    'Scanned At (Manila)': formatManilaDateTime(record?.scanned_at),
+    'Scanned At': formatManilaDateTime(record?.scanned_at),
     'Training Hours': formatTrainingHours(record?.training_minutes ?? 0),
     Remarks: record?.remarks ?? '',
   }));
@@ -203,7 +203,7 @@ export function exportScanHistoryToCsv(
     'Status',
     'Method',
     'Training Hours',
-    'Scanned At (Asia/Manila)',
+    'Scanned At',
     'Remarks',
   ];
 

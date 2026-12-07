@@ -80,7 +80,7 @@ export function DashboardView({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--km-primary)] dark:text-blue-400 font-mono-tabular">
-              {formatSessionDateLabel(today)} · Asia/Manila (UTC+8)
+              {formatSessionDateLabel(today)}
             </p>
             <h2 className="mt-0.5 text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
               {user.full_name}
@@ -93,24 +93,35 @@ export function DashboardView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('attendance')}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
-            >
-              <QrCode className="h-4 w-4" aria-hidden="true" />
-              <span>Start QR Scan &amp; Roll Call</span>
-            </button>
-
-            {user.role === 'admin' && (
+            {user.role !== 'admin' && (
               <button
                 type="button"
-                onClick={() => onNavigate('students')}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
+                onClick={() => onNavigate('attendance')}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
               >
-                <Users className="h-4 w-4" aria-hidden="true" />
-                <span>Student Directory</span>
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                <span>Start QR Scan &amp; Roll Call</span>
               </button>
+            )}
+
+            {user.role === 'admin' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('students')}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
+                >
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  <span>Student Directory</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('logs')}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
+                >
+                  <span>Attendance &amp; Hours</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -128,17 +139,19 @@ export function DashboardView({
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('attendance')}
+              onClick={() => onNavigate(user.role === 'admin' ? 'logs' : 'attendance')}
               className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
             >
-              <span>Manage Sessions</span>
+              <span>{user.role === 'admin' ? 'View Attendance & Hours' : 'Manage Sessions'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {todaySessions.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-              No class sessions started yet today. Click &ldquo;Start QR Scan &amp; Roll Call&rdquo; to launch one.
+              {user.role === 'admin'
+                ? 'No class sessions started yet today.'
+                : 'No class sessions started yet today. Click “Start QR Scan & Roll Call” to launch one.'}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -189,14 +202,24 @@ export function DashboardView({
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenSession(sess.id)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 px-3 py-2 text-xs font-semibold text-white shrink-0 cursor-pointer"
-                    >
-                      <QrCode className="h-3.5 w-3.5" />
-                      <span>{sess.status === 'open' ? 'Open Scanner' : 'View Roll Call'}</span>
-                    </button>
+                    {user.role !== 'admin' ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSession(sess.id)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 px-3 py-2 text-xs font-semibold text-white shrink-0 cursor-pointer"
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                        <span>{sess.status === 'open' ? 'Open Scanner' : 'View Roll Call'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('logs')}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer"
+                      >
+                        <span>View Logs</span>
+                      </button>
+                    )}
                   </div>
                 );
               })}

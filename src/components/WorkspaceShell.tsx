@@ -26,6 +26,8 @@ import {
   fetchAppData,
   finalizeOrReopenSession,
   regenerateStudentQrToken,
+  removeBatchSection,
+  renameBatchSection,
   resetDemoDatabase,
   subscribeToRealtimeUpdates,
   updateInstructorProfile,
@@ -124,23 +126,25 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       badge?: number;
     }> = [
       { key: 'dashboard', label: 'Dashboard KPIs', shortLabel: 'Dashboard', icon: LayoutDashboard },
-      { key: 'attendance', label: 'QR Scan & Roll Call', shortLabel: 'Scan', icon: QrCode },
+      ...(!isAdmin
+        ? [{ key: 'attendance' as TabKey, label: 'QR Scan & Roll Call', shortLabel: 'Scan', icon: QrCode }]
+        : []),
       { key: 'logs', label: 'Attendance & Hours', shortLabel: 'Hours', icon: BarChart3 },
     ];
     if (isAdmin) {
-      base.splice(2, 0, {
+      base.splice(1, 0, {
         key: 'students',
         label: 'Student Directory',
         shortLabel: 'Students',
         icon: Users,
       });
-      base.splice(3, 0, {
+      base.splice(2, 0, {
         key: 'programs',
         label: 'Programs & Batches',
         shortLabel: 'Programs',
         icon: BookOpen,
       });
-      base.splice(4, 0, {
+      base.splice(3, 0, {
         key: 'approvals',
         label: 'Instructor Approvals',
         shortLabel: 'Approvals',
@@ -196,6 +200,18 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
   const handleAddBatch = async (batchName: string) => {
     await runAction(async () => {
       await addBatchSection(batchName, user);
+    });
+  };
+
+  const handleRenameBatch = async (oldName: string, newName: string) => {
+    await runAction(async () => {
+      await renameBatchSection(oldName, newName, user);
+    });
+  };
+
+  const handleRemoveBatch = async (batchName: string) => {
+    await runAction(async () => {
+      await removeBatchSection(batchName, user);
     });
   };
 
@@ -442,7 +458,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                 />
               )}
 
-              {activeTab === 'attendance' && (
+              {activeTab === 'attendance' && !isAdmin && (
                 <AttendanceWorkflowView
                   user={user}
                   students={data.students}
@@ -477,6 +493,8 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                   isAdmin={isAdmin}
                   isDemoMode={isDemoMode}
                   onAddBatch={handleAddBatch}
+                  onRenameBatch={handleRenameBatch}
+                  onRemoveBatch={handleRemoveBatch}
                   onResetDemo={handleResetDemo}
                 />
               )}
