@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { INSTITUTION_NAME, PROGRAM_MAP } from '../constants/programs';
+import { INSTITUTION_NAME } from '../constants/programs';
 import type { Student } from '../types';
 
 export function generateStudentCode(existingStudents: Pick<Student, 'student_code'>[]): string {
@@ -71,9 +71,6 @@ export async function renderBrandedQrPng(student: Student): Promise<string> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-  const program = PROGRAM_MAP[student.program_code];
-  const accent = program?.accentColor ?? '#2563eb';
-
   // Background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, size, size);
@@ -83,12 +80,12 @@ export async function renderBrandedQrPng(student: Student): Promise<string> {
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, size - 36, size - 36);
 
-  // Top Header Band
+  // Top Header Band (KM100 Deep Slate Ink)
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(18, 18, size - 36, 154);
 
-  // Accent strip
-  ctx.fillStyle = accent;
+  // Accent strip (KM100 Burnt Orange)
+  ctx.fillStyle = '#ea580c';
   ctx.fillRect(18, 172, size - 36, 12);
 
   // Institution Title
@@ -97,7 +94,7 @@ export async function renderBrandedQrPng(student: Student): Promise<string> {
   ctx.textAlign = 'center';
   ctx.fillText(INSTITUTION_NAME.toUpperCase(), size / 2, 78);
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#fb923c';
   ctx.font = '600 24px Inter, system-ui, -apple-system, sans-serif';
   ctx.fillText('DIPLOMA STUDENT QR ATTENDANCE PASS', size / 2, 126);
 
@@ -130,7 +127,7 @@ export async function renderBrandedQrPng(student: Student): Promise<string> {
   ctx.fillText(student.full_name, size / 2, 804, size - 100);
 
   // Program & Cohort Pill Text
-  ctx.fillStyle = accent;
+  ctx.fillStyle = '#c2410c';
   ctx.font = 'bold 28px Inter, system-ui, -apple-system, sans-serif';
   ctx.fillText(
     `${student.program_code} • ${student.year_level} • ${student.batch_section}`,

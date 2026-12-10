@@ -76,16 +76,18 @@ export function DashboardView({
   return (
     <div className="space-y-4">
       {/* Compact Institutional Operations Header Strip */}
-      <div className="rounded-xl border border-[var(--km-border)] bg-[var(--km-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--km-primary)] dark:text-blue-400 font-mono-tabular">
-              {formatSessionDateLabel(today)}
-            </p>
-            <h2 className="mt-0.5 text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
-              {user.full_name}
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--km-text-muted)] max-w-xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
+                {user.full_name}
+              </h2>
+              <span className="rounded border border-[var(--km-border)] bg-[var(--km-surface-muted)] px-2 py-0.5 font-mono-tabular text-[11px] font-medium text-[var(--km-text-muted)]">
+                {formatSessionDateLabel(today)}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--km-text-muted)] max-w-xl">
               {user.role === 'admin'
                 ? 'Registrar & Admin Operations: 7 diploma programs, CR80 QR passes, live roll calls, and training hour reports.'
                 : 'Class Instructor Terminal: start or select a class session, scan student QR badges, and finalize attendance.'}
@@ -129,10 +131,10 @@ export function DashboardView({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Active / Today's Class Sessions */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
+        <div className="lg:col-span-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <CalendarCheck className="h-4 w-4 text-orange-600 dark:text-orange-400" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Today&apos;s Class Sessions
               </h3>
@@ -140,7 +142,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate(user.role === 'admin' ? 'logs' : 'attendance')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
             >
               <span>{user.role === 'admin' ? 'View Attendance & Hours' : 'Manage Sessions'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -174,8 +176,8 @@ export function DashboardView({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                          style={{ backgroundColor: prog?.accentColor ?? '#2563eb' }}
+                          title={prog?.name}
+                          className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]"
                         >
                           {sess.program_code}
                         </span>
@@ -206,7 +208,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onOpenSession(sess.id)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 px-3 py-2 text-xs font-semibold text-white shrink-0 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] px-3 py-2 text-xs font-semibold text-white shrink-0 cursor-pointer"
                       >
                         <QrCode className="h-3.5 w-3.5" />
                         <span>{sess.status === 'open' ? 'Open Scanner' : 'View Roll Call'}</span>
@@ -228,7 +230,7 @@ export function DashboardView({
         </div>
 
         {/* Live Scan Feed */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
+        <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -239,7 +241,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('logs')}
-              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
             >
               View All
             </button>
@@ -286,19 +288,19 @@ export function DashboardView({
       </div>
 
       {/* Program Enrollment & Weekly Training Hours Summary */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
+      <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <GraduationCap className="h-4 w-4 text-[var(--km-primary)]" />
+            <h3 className="text-sm font-bold text-[var(--km-text)]">
               {user.role === 'instructor'
                 ? 'Assigned Diploma Programs Overview'
                 : '7 KM100 Diploma Programs Overview'}
             </h3>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-[var(--km-text-muted)]">
             Weekly Logged Training:{' '}
-            <strong className="text-slate-900 dark:text-white font-mono">
+            <strong className="text-[var(--km-text)] font-mono-tabular">
               {formatTrainingHours(totalWeekMinutes)}
             </strong>
           </span>
@@ -312,16 +314,15 @@ export function DashboardView({
             return (
               <div
                 key={prog.code}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3"
+                className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)]/60 p-3"
               >
-                <span
-                  className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                  style={{ backgroundColor: prog.accentColor }}
-                >
+                <span className="inline-block rounded border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]">
                   {prog.code}
                 </span>
-                <p className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{count}</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-tight">
+                <p className="mt-2 text-lg font-bold font-mono-tabular text-[var(--km-text)]">
+                  {count}
+                </p>
+                <p className="text-[10px] text-[var(--km-text-muted)] line-clamp-2 leading-tight">
                   {prog.name}
                 </p>
               </div>

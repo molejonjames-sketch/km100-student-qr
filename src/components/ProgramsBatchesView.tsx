@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { AlertTriangle, BookOpen, Check, Layers, Pencil, Plus, RotateCcw, Trash2, Users, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  Layers,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { DIPLOMA_PROGRAMS, YEAR_LEVELS } from '../constants/programs';
 import type { Student } from '../types';
 
@@ -13,6 +23,17 @@ interface ProgramsBatchesViewProps {
   onRemoveBatch: (batchName: string) => Promise<void>;
   onResetDemo?: () => Promise<void>;
 }
+
+const PROGRAM_TRACKS = [
+  {
+    key: 'Hospitality & Culinary',
+    title: 'Hospitality, Culinary & Tourism',
+  },
+  {
+    key: 'Engineering & Computing',
+    title: 'Engineering Technology',
+  },
+] as const;
 
 export function ProgramsBatchesView({
   students,
@@ -93,14 +114,14 @@ export function ProgramsBatchesView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            3-Year Diploma Programs & Batch Cohorts
+          <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
+            3-Year Diploma Programs &amp; Batch Sections
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            7 preloaded KM100 Skills & Training Center, Inc. diploma tracks across 1st–3rd Year
+          <p className="text-xs text-[var(--km-text-muted)]">
+            7 institutional diploma tracks grouped by department with 1st–3rd Year enrollment breakdown
           </p>
         </div>
 
@@ -109,7 +130,7 @@ export function ProgramsBatchesView({
             type="button"
             disabled={resetting}
             onClick={() => void handleReset()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer self-start sm:self-auto"
           >
             <RotateCcw className={`h-3.5 w-3.5 ${resetting ? 'animate-spin' : ''}`} />
             <span>{resetting ? 'Resetting…' : 'Reset Demo Data'}</span>
@@ -117,56 +138,84 @@ export function ProgramsBatchesView({
         )}
       </div>
 
-      {/* 7 Preloaded Programs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-        {DIPLOMA_PROGRAMS.map((prog) => {
-          const enrolled = students.filter((s) => s.program_code === prog.code);
-          const active = enrolled.filter((s) => s.status === 'Active').length;
+      {/* Track-Grouped Program Table */}
+      <div className="space-y-4">
+        {PROGRAM_TRACKS.map((track) => {
+          const trackPrograms = DIPLOMA_PROGRAMS.filter((p) => p.department === track.key);
+          const trackActive = trackPrograms.reduce(
+            (sum, prog) =>
+              sum +
+              students.filter((s) => s.program_code === prog.code && s.status === 'Active').length,
+            0
+          );
+
           return (
             <div
-              key={prog.code}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-3"
+              key={track.key}
+              className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] overflow-hidden"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="rounded-lg px-2.5 py-1 text-xs font-bold text-white"
-                    style={{ backgroundColor: prog.accentColor }}
-                  >
-                    {prog.code}
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    {prog.department} · {prog.years}-Yr Diploma
-                  </span>
-                </div>
-                <h3 className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">
-                  {prog.name}
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--km-border)] bg-[var(--km-surface-muted)] px-4 py-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
+                  {track.title}
                 </h3>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {prog.description}
-                </p>
+                <span className="font-mono-tabular text-[11px] font-medium text-[var(--km-text-muted)]">
+                  {trackPrograms.length} programs · {trackActive} active
+                </span>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
-                  <Users className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                  <span>
-                    {active} Active / {enrolled.length} Total
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
-                  {YEAR_LEVELS.map((y) => {
-                    const c = enrolled.filter((s) => s.year_level === y).length;
-                    return (
-                      <span
-                        key={y}
-                        className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-medium"
-                      >
-                        {y[0]}Y:{c}
-                      </span>
-                    );
-                  })}
-                </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--km-border)] text-[11px] font-semibold uppercase tracking-wide text-[var(--km-text-muted)]">
+                      <th className="px-4 py-2.5 w-24">Code</th>
+                      <th className="px-3 py-2.5">Official 3-Year Diploma Title</th>
+                      <th className="px-3 py-2.5 text-right w-16">1Y</th>
+                      <th className="px-3 py-2.5 text-right w-16">2Y</th>
+                      <th className="px-3 py-2.5 text-right w-16">3Y</th>
+                      <th className="px-4 py-2.5 text-right w-32">Active / Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--km-border)]">
+                    {trackPrograms.map((prog) => {
+                      const enrolled = students.filter((s) => s.program_code === prog.code);
+                      const active = enrolled.filter((s) => s.status === 'Active').length;
+                      const yearCounts = YEAR_LEVELS.map(
+                        (y) => enrolled.filter((s) => s.year_level === y).length
+                      );
+
+                      return (
+                        <tr
+                          key={prog.code}
+                          className="hover:bg-[var(--km-surface-muted)]/60 transition-colors"
+                        >
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <span className="inline-block rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-[var(--km-text)]">
+                              {prog.code}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5 font-semibold text-[var(--km-text)]">
+                            {prog.name}
+                          </td>
+                          {yearCounts.map((cnt, idx) => (
+                            <td
+                              key={YEAR_LEVELS[idx]}
+                              className="px-3 py-2.5 text-right font-mono-tabular text-[var(--km-text-muted)]"
+                            >
+                              {cnt}
+                            </td>
+                          ))}
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap font-mono-tabular">
+                            <span className="font-bold text-[var(--km-text)]">{active}</span>
+                            <span className="text-[var(--km-text-muted)]">
+                              {' '}
+                              / {enrolled.length}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           );
@@ -174,12 +223,17 @@ export function ProgramsBatchesView({
       </div>
 
       {/* Batch / Section Management */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Layers className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Active Batches & Sections
-          </h3>
+      <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-[var(--km-primary)]" />
+            <h3 className="text-sm font-bold text-[var(--km-text)]">
+              Active Batches &amp; Sections
+            </h3>
+          </div>
+          <span className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
+            {batches.length} configured
+          </span>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -196,7 +250,7 @@ export function ProgramsBatchesView({
                     e.preventDefault();
                     void handleSaveRename(batch);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400 dark:border-blue-600 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--km-primary)] bg-[var(--km-surface)] px-2.5 py-1.5 text-xs"
                 >
                   <input
                     type="text"
@@ -207,13 +261,13 @@ export function ProgramsBatchesView({
                     }}
                     autoFocus
                     disabled={isBusy}
-                    className="w-28 bg-transparent text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
+                    className="w-28 bg-transparent text-xs font-semibold text-[var(--km-text)] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={isBusy || !editValue.trim()}
                     title="Save"
-                    className="rounded-md p-1 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 disabled:opacity-50 cursor-pointer"
+                    className="rounded p-1 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 disabled:opacity-50 cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
                   </button>
@@ -222,7 +276,7 @@ export function ProgramsBatchesView({
                     onClick={cancelEditing}
                     disabled={isBusy}
                     title="Cancel"
-                    className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -233,21 +287,21 @@ export function ProgramsBatchesView({
             return (
               <div
                 key={batch}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/70 px-3 py-1.5 text-xs font-semibold text-[var(--km-text)]"
               >
-                <BookOpen className="h-3.5 w-3.5 text-slate-400" />
+                <BookOpen className="h-3.5 w-3.5 text-[var(--km-text-muted)]" />
                 <span>{batch}</span>
-                <span className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                  {count} students
+                <span className="rounded bg-[var(--km-surface)] px-1.5 py-0.5 font-mono-tabular text-[10px] text-[var(--km-text-muted)] border border-[var(--km-border)]">
+                  {count}
                 </span>
                 {isAdmin && (
-                  <div className="ml-0.5 flex items-center gap-0.5 border-l border-slate-200 dark:border-slate-700 pl-1.5">
+                  <div className="ml-0.5 flex items-center gap-0.5 border-l border-[var(--km-border-strong)] pl-1.5">
                     <button
                       type="button"
                       onClick={() => startEditing(batch)}
                       disabled={isBusy}
                       title={`Edit ${batch}`}
-                      className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-blue-600 dark:hover:bg-slate-900 dark:hover:text-blue-400 disabled:opacity-50 cursor-pointer"
+                      className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-[var(--km-primary)] disabled:opacity-50 cursor-pointer"
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -256,7 +310,7 @@ export function ProgramsBatchesView({
                       onClick={() => setDeleteTarget(batch)}
                       disabled={isBusy}
                       title={`Remove ${batch}`}
-                      className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-rose-600 dark:hover:bg-slate-900 dark:hover:text-rose-400 disabled:opacity-50 cursor-pointer"
+                      className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50 cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -274,12 +328,12 @@ export function ProgramsBatchesView({
               value={newBatch}
               onChange={(e) => setNewBatch(e.target.value)}
               placeholder="Add batch/section (e.g., Section D)"
-              className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              className="flex-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={adding || !newBatch.trim()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-50 px-4 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Batch</span>
@@ -290,26 +344,24 @@ export function ProgramsBatchesView({
 
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Confirm Remove Batch or Section"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5">
             <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-amber-100 dark:bg-amber-950/60 p-2 text-amber-600 dark:text-amber-400 shrink-0">
+              <div className="rounded-lg bg-amber-100 dark:bg-amber-950/60 p-2 text-amber-700 dark:text-amber-400 shrink-0">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-[var(--km-text)]">
                   Remove Batch / Section?
                 </h3>
-                <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="mt-1.5 text-xs text-[var(--km-text-muted)] leading-relaxed">
                   Are you sure you want to remove{' '}
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {deleteTarget}
-                  </span>{' '}
-                  from the active Batch / Section dropdowns?
+                  <span className="font-bold text-[var(--km-text)]">{deleteTarget}</span> from the
+                  active Batch / Section dropdowns?
                 </p>
               </div>
             </div>
@@ -320,7 +372,7 @@ export function ProgramsBatchesView({
               ).length;
               if (assignedCount > 0) {
                 return (
-                  <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900/70 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                  <div className="mt-3 rounded-lg border border-amber-200 dark:border-amber-900/70 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                     <span className="font-semibold">Caution:</span> {assignedCount}{' '}
                     {assignedCount === 1 ? 'student is' : 'students are'} currently assigned to{' '}
                     <span className="font-semibold">{deleteTarget}</span>. Existing student records
@@ -336,7 +388,7 @@ export function ProgramsBatchesView({
                 type="button"
                 disabled={busyBatch === deleteTarget}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -344,7 +396,7 @@ export function ProgramsBatchesView({
                 type="button"
                 disabled={busyBatch === deleteTarget}
                 onClick={() => void handleConfirmRemove()}
-                className="rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 {busyBatch === deleteTarget ? 'Removing…' : 'Remove Section'}
               </button>

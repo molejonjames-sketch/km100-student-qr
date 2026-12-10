@@ -310,7 +310,7 @@ export function QrScannerPanel({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3.5">
+    <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -331,7 +331,7 @@ export function QrScannerPanel({
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
           >
             {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              <Volume2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
             ) : (
               <VolumeX className="h-3.5 w-3.5 text-slate-400" />
             )}
@@ -396,7 +396,7 @@ export function QrScannerPanel({
 
         {cameraActive ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-44 w-44 sm:h-52 sm:w-52 rounded-2xl border-2 border-blue-400/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]" />
+            <div className="h-44 w-44 sm:h-52 sm:w-52 rounded-2xl border-2 border-orange-400/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]" />
           </div>
         ) : (
           <div className="p-6 text-center text-slate-300 space-y-3">
@@ -410,7 +410,7 @@ export function QrScannerPanel({
               <button
                 type="button"
                 onClick={() => void startCamera()}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 <Camera className="h-4 w-4" />
                 <span>Start Live QR Camera</span>
@@ -466,7 +466,7 @@ export function QrScannerPanel({
             disabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
           }`}
         >
-          <ImageUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <ImageUp className="h-4 w-4 text-orange-600 dark:text-orange-400" />
           <span>Snap / Upload QR Image</span>
           <input
             type="file"
@@ -486,13 +486,13 @@ export function QrScannerPanel({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="KM100-STU-001"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-8 pr-2.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none disabled:opacity-50"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-8 pr-2.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:border-orange-500 focus:outline-none disabled:opacity-50"
             />
           </div>
           <button
             type="submit"
             disabled={disabled || submittingManual || !manualCode.trim()}
-            className="rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="rounded-xl bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             Check In
           </button>

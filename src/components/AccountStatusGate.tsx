@@ -24,65 +24,71 @@ export function AccountStatusGate({ user }: AccountStatusGateProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl text-center space-y-4">
+    <div className="min-h-dvh flex items-center justify-center bg-[var(--km-bg)] px-4 py-8">
+      <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-6 text-center space-y-4">
+        <img
+          src="/km100-logo.jpg"
+          alt={INSTITUTION_NAME}
+          className="mx-auto h-16 w-16 rounded-full object-cover"
+        />
         <div
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
+          className={`mx-auto inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${
             isRejected
-              ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
-              : 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400'
+              ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300'
+              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300'
           }`}
         >
-          {isRejected ? <Ban className="h-7 w-7" /> : <Clock className="h-7 w-7" />}
+          {isRejected ? <Ban className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+          <span>{isRejected ? 'Rejected / Inactive' : 'Pending Review'}</span>
         </div>
 
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
+          <h1 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
+            {isRejected ? 'Instructor Access Denied' : 'Pending Admin Approval'}
+          </h1>
+          <p className="mt-1 text-xs font-medium text-[var(--km-text-muted)]">
             {INSTITUTION_NAME}
           </p>
-          <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
-            {isRejected ? 'Access Denied / Account Rejected' : 'Pending Admin Approval'}
-          </h1>
-          <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="mt-2.5 text-xs text-[var(--km-text-muted)] leading-relaxed">
             {isRejected
-              ? 'Your instructor account request was rejected or deactivated by the Registrar / Admin. Please contact the KM100 administration office if you believe this is an error.'
-              : 'Your instructor account request has been received. An Admin / Registrar must review and approve your account before you can access the class QR scanner or roll-call workspace.'}
+              ? 'Your instructor account request was rejected or deactivated by the Registrar / Admin. Contact the KM100 administration office if you believe this is an error.'
+              : 'Your instructor account request has been received. An Admin / Registrar must approve your account before you can access the QR scanner and roll-call workspace.'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5 text-left text-xs space-y-1.5">
+        <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-3.5 text-left text-xs space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 dark:text-slate-400">Applicant</span>
-            <span className="font-semibold text-slate-900 dark:text-white">{user.full_name}</span>
+            <span className="text-[var(--km-text-muted)]">Applicant</span>
+            <span className="font-semibold text-[var(--km-text)]">{user.full_name}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500 dark:text-slate-400">Email</span>
-            <span className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
+            <span className="text-[var(--km-text-muted)]">Email</span>
+            <span className="font-mono-tabular text-[11px] text-[var(--km-text)] truncate">
               {user.email}
             </span>
           </div>
           <div className="flex items-start justify-between gap-2">
-            <span className="text-slate-500 dark:text-slate-400 shrink-0">Requested Programs</span>
+            <span className="text-[var(--km-text-muted)] shrink-0">Requested Courses</span>
             <div className="flex flex-wrap justify-end gap-1">
               {user.assigned_courses.length > 0 ? (
                 user.assigned_courses.map((code) => (
                   <span
                     key={code}
-                    className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: PROGRAM_MAP[code]?.accentColor ?? '#2563eb' }}
+                    title={PROGRAM_MAP[code]?.name}
+                    className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-[var(--km-text)]"
                   >
                     {code}
                   </span>
                 ))
               ) : (
-                <span className="text-slate-500 dark:text-slate-400">None specified</span>
+                <span className="text-[var(--km-text-muted)]">None specified</span>
               )}
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">Status</span>
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--km-border)]">
+            <span className="text-[var(--km-text-muted)]">Status</span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                 isRejected
                   ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                   : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'

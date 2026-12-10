@@ -116,7 +116,7 @@ export function AttendanceLogsView({
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Total accumulated hours ({rangeLabel}):{' '}
-            <span className="font-bold text-blue-600 dark:text-blue-400">
+            <span className="font-bold text-orange-600 dark:text-orange-400">
               {formatTrainingHours(totalRangeMinutes)}
             </span>
           </p>
@@ -139,14 +139,14 @@ export function AttendanceLogsView({
             onClick={() => exportScanHistoryToCsv(filteredLogs, sessions, students)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <Download className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Download className="h-4 w-4 text-orange-600 dark:text-orange-400" />
             <span>Scan History (.csv)</span>
           </button>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
             {(
@@ -184,7 +184,7 @@ export function AttendanceLogsView({
                 onClick={() => setRange(key)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   range === key
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-[var(--km-primary)] text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -202,7 +202,7 @@ export function AttendanceLogsView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student or subject…"
-              className="w-full sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              className="w-full sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
             />
           </div>
 
@@ -210,7 +210,7 @@ export function AttendanceLogsView({
             aria-label="Filter logs by program"
             value={programFilter}
             onChange={(e) => setProgramFilter(e.target.value as ProgramCode | 'ALL')}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white focus:border-blue-500 focus:outline-none"
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white focus:border-orange-500 focus:outline-none"
           >
             <option value="ALL">All Programs</option>
             {(user.role === 'instructor' && user.assigned_courses.length > 0
@@ -226,11 +226,11 @@ export function AttendanceLogsView({
       </div>
 
       {tab === 'hours' ? (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 font-semibold">
+                <tr className="border-b border-[var(--km-border)] bg-[var(--km-surface-muted)] text-[11px] uppercase tracking-wide text-[var(--km-text-muted)] font-semibold">
                   <th className="px-4 py-3">Student</th>
                   <th className="px-3 py-3">Program / Cohort</th>
                   <th className="px-3 py-3">Today</th>
@@ -258,19 +258,19 @@ export function AttendanceLogsView({
                       </td>
                       <td className="px-3 py-3">
                         <span
-                          className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold text-white mr-1.5"
-                          style={{ backgroundColor: prog?.accentColor ?? '#2563eb' }}
+                          title={prog?.name}
+                          className="inline-block rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)] mr-1.5"
                         >
                           {item.student.program_code}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300">
+                        <span className="text-[var(--km-text-muted)]">
                           {item.student.year_level} · {item.student.batch_section}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-mono-tabular font-semibold text-slate-800 dark:text-slate-100">
+                      <td className="px-3 py-3 font-mono-tabular font-semibold text-[var(--km-text)]">
                         {formatTrainingHours(item.todayMinutes)}
                       </td>
-                      <td className="px-3 py-3 font-mono-tabular font-semibold text-[#1E3A5F] dark:text-blue-400">
+                      <td className="px-3 py-3 font-mono-tabular font-semibold text-[var(--km-primary)]">
                         {formatTrainingHours(item.weekMinutes)}
                       </td>
                       <td className="px-3 py-3 font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
@@ -291,7 +291,7 @@ export function AttendanceLogsView({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] overflow-hidden">
           {filteredLogs.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               <Clock className="mx-auto h-7 w-7 text-slate-400 mb-2" />
@@ -354,10 +354,10 @@ export function AttendanceLogsView({
                         <td className="px-3 py-3 uppercase font-mono text-[10px] text-slate-600 dark:text-slate-300">
                           {rec.scan_method.replace('_', ' ')}
                         </td>
-                        <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        <td className="px-3 py-3 font-mono-tabular font-semibold text-[var(--km-text)]">
                           {formatTrainingHours(rec.training_minutes)}
                         </td>
-                        <td className="px-3 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                        <td className="px-3 py-3 whitespace-nowrap font-mono-tabular text-[var(--km-text-muted)]">
                           {formatManilaDateTime(rec.scanned_at)}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">

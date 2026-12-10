@@ -86,12 +86,12 @@ export function StudentFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={initialStudent ? 'Edit Student Profile' : 'Register Diploma Student'}
     >
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)]">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 sticky top-0 bg-white dark:bg-slate-900 z-10">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -178,7 +178,7 @@ export function StudentFormModal({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g., Juan Carlo Dela Cruz"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
 
@@ -190,7 +190,7 @@ export function StudentFormModal({
               <select
                 value={programCode}
                 onChange={(e) => setProgramCode(e.target.value as ProgramCode)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
               >
                 {DIPLOMA_PROGRAMS.map((p) => (
                   <option key={p.code} value={p.code}>
@@ -207,7 +207,7 @@ export function StudentFormModal({
               <select
                 value={yearLevel}
                 onChange={(e) => setYearLevel(e.target.value as YearLevel)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
               >
                 {YEAR_LEVELS.map((yr) => (
                   <option key={yr} value={yr}>
@@ -226,7 +226,7 @@ export function StudentFormModal({
               <select
                 value={batches.includes(batchSection) ? batchSection : '__custom__'}
                 onChange={(e) => setBatchSection(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
               >
                 {batches.map((b) => (
                   <option key={b} value={b}>
@@ -244,7 +244,7 @@ export function StudentFormModal({
                     setCustomBatch(e.target.value);
                   }}
                   placeholder="e.g., Section D"
-                  className="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                  className="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
                 />
               )}
             </div>
@@ -284,7 +284,7 @@ export function StudentFormModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@km100.edu.ph"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
               />
             </div>
 
@@ -297,7 +297,7 @@ export function StudentFormModal({
                 value={contactNumber}
                 onChange={(e) => setContactNumber(e.target.value)}
                 placeholder="0917-000-0000"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
               />
             </div>
           </div>
@@ -313,7 +313,7 @@ export function StudentFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
+              className="rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
             >
               {saving ? 'Saving…' : initialStudent ? 'Save Changes' : 'Register & Issue QR'}
             </button>

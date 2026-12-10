@@ -23,8 +23,8 @@
 | `--km-border-strong` | `#CBD5E1` | `#334155` | Inputs, interactive outlines |
 | `--km-text` | `#0F172A` | `#F8FAFC` | Primary text |
 | `--km-text-muted` | `#475569` | `#94A3B8` | Labels, metadata |
-| `--km-primary` | `#1E3A5F` | `#2563EB` | Institutional navy primary CTA & active nav |
-| `--km-primary-hover` | `#172E4D` | `#1D4ED8` | Primary hover state |
+| `--km-primary` | `#EA580C` | `#EA580C` | KM100 burnt orange primary CTA & active nav |
+| `--km-primary-hover` | `#C2410C` | `#C2410C` | Primary hover state |
 | `--km-success` | `#15803D` | `#22C55E` | Present, Approved, Active |
 | `--km-warning` | `#B45309` | `#F59E0B` | Late, Pending Approval |
 | `--km-danger` | `#BE123C` | `#F43F5E` | Absent, Rejected, Delete |

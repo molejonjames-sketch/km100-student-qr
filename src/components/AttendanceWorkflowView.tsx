@@ -101,6 +101,7 @@ export function AttendanceWorkflowView({
   const [creating, setCreating] = useState(false);
 
   // Scanner & Roll Call UI state
+  const [mobilePane, setMobilePane] = useState<'scanner' | 'rollcall'>('scanner');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [allowCrossCohort, setAllowCrossCohort] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<ScanFeedback | null>(null);
@@ -342,16 +343,13 @@ export function AttendanceWorkflowView({
   };
 
   return (
-    <div className="space-y-5">
-      {/* STEP 1: START / SELECT CLASS SESSION */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-4">
+    <div className="space-y-4">
+      {/* SESSION SETUP BAR */}
+      <section className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              <QrCode className="h-3.5 w-3.5" />
-              Step 1 — Start / Select Class Session
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+          <div className="flex items-center gap-2">
+            <QrCode className="h-4 w-4 text-[var(--km-primary)] shrink-0" />
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
               Class Session &amp; Cohort Selection
             </h2>
           </div>
@@ -359,7 +357,7 @@ export function AttendanceWorkflowView({
           <button
             type="button"
             onClick={() => setShowNewSessionForm((v) => !v)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>{showNewSessionForm ? 'Close Session Form' : 'New Class Session'}</span>
@@ -369,7 +367,7 @@ export function AttendanceWorkflowView({
         {showNewSessionForm && (
           <form
             onSubmit={handleCreateSession}
-            className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-3"
+            className="rounded-xl border border-orange-200 dark:border-orange-900/60 bg-orange-50/50 dark:bg-orange-950/20 p-4 space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -502,7 +500,7 @@ export function AttendanceWorkflowView({
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 {creating ? 'Starting…' : 'Launch Class Session'}
               </button>
@@ -523,14 +521,18 @@ export function AttendanceWorkflowView({
                 setLastFeedback(null);
                 onSelectSession(e.target.value);
               }}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
             >
-              {sessions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  [{s.status === 'open' ? 'OPEN' : 'FINALIZED'}] {s.session_date} ·{' '}
-                  {s.program_code} {s.year_level} ({s.batch_section}) — {s.subject_title}
-                </option>
-              ))}
+              {sessions.length === 0 ? (
+                <option value="">No class sessions yet — click “New Class Session” above to start</option>
+              ) : (
+                sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    [{s.status === 'open' ? 'OPEN' : 'FINALIZED'}] {s.session_date} ·{' '}
+                    {s.program_code} {s.year_level} ({s.batch_section}) — {s.subject_title}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -541,7 +543,7 @@ export function AttendanceWorkflowView({
                   type="checkbox"
                   checked={allowCrossCohort}
                   onChange={(e) => setAllowCrossCohort(e.target.checked)}
-                  className="rounded text-blue-600"
+                  className="rounded text-orange-600 accent-orange-600"
                 />
                 <span>Allow Cross-Cohort</span>
               </label>
@@ -563,80 +565,112 @@ export function AttendanceWorkflowView({
       </section>
 
       {activeSession && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          {/* STEP 2: STUDENT QR SCAN-IN */}
-          <div className="xl:col-span-5 space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Step 2 — Student QR Scan-In
-              </span>
-              {activeSession.start_time && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  <Clock className="h-3 w-3" />
-                  Late after {activeSession.start_time} (+{activeSession.grace_minutes}m)
-                </span>
-              )}
-            </div>
-
-            <QrScannerPanel
-              disabled={activeSession.status === 'finalized'}
-              soundEnabled={soundEnabled}
-              onToggleSound={() => setSoundEnabled((s) => !s)}
-              onScanValue={handleScanValue}
-              lastFeedback={lastFeedback}
-            />
+        <div className="space-y-4">
+          {/* Mobile / Tablet Workbench Switcher (< xl) */}
+          <div className="xl:hidden grid grid-cols-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-1">
+            <button
+              type="button"
+              onClick={() => setMobilePane('scanner')}
+              className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mobilePane === 'scanner'
+                  ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
+                  : 'text-[var(--km-text-muted)] border border-transparent'
+              }`}
+            >
+              QR Scanner
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePane('rollcall')}
+              className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mobilePane === 'rollcall'
+                  ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
+                  : 'text-[var(--km-text-muted)] border border-transparent'
+              }`}
+            >
+              Roll Call Roster ({counters.total})
+            </button>
           </div>
 
-          {/* STEP 3: INSTRUCTOR ROLL CALL REVIEW & FINALIZATION */}
-          <div className="xl:col-span-7 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Step 3 — Instructor Roll Call Review &amp; Finalization
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                  activeSession.status === 'open'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                }`}
-              >
-                {activeSession.status === 'open' ? (
-                  <>
-                    <Unlock className="h-3 w-3" /> OPEN SESSION
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-3 w-3" /> FINALIZED{' '}
-                    {activeSession.finalized_at
-                      ? `(${formatManilaDateTime(activeSession.finalized_at)})`
-                      : ''}
-                  </>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            {/* LEFT PANE: STUDENT QR SCAN-IN */}
+            <div
+              className={`xl:col-span-5 space-y-3 ${
+                mobilePane === 'scanner' ? 'block' : 'hidden xl:block'
+              }`}
+            >
+              <div className="flex items-center justify-between px-0.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
+                  Student QR Scan-In
+                </h3>
+                {activeSession.start_time && (
+                  <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
+                    <Clock className="h-3 w-3" />
+                    Late after {activeSession.start_time} (+{activeSession.grace_minutes}m)
+                  </span>
                 )}
-              </span>
+              </div>
+
+              <QrScannerPanel
+                disabled={activeSession.status === 'finalized'}
+                soundEnabled={soundEnabled}
+                onToggleSound={() => setSoundEnabled((s) => !s)}
+                onScanValue={handleScanValue}
+                lastFeedback={lastFeedback}
+              />
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-4">
-              {/* Session Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                      style={{
-                        backgroundColor:
-                          PROGRAM_MAP[activeSession.program_code]?.accentColor ?? '#2563eb',
-                      }}
-                    >
-                      {activeSession.program_code}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      {activeSession.year_level} · {activeSession.batch_section}
-                    </span>
+            {/* RIGHT PANE: INSTRUCTOR ROLL CALL REVIEW & FINALIZATION */}
+            <div
+              className={`xl:col-span-7 space-y-3 ${
+                mobilePane === 'rollcall' ? 'block' : 'hidden xl:block'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
+                  Instructor Roll Call &amp; Finalization
+                </h3>
+                <span
+                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono-tabular text-[10px] font-bold ${
+                    activeSession.status === 'open'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {activeSession.status === 'open' ? (
+                    <>
+                      <Unlock className="h-3 w-3" /> OPEN SESSION
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3 w-3" /> FINALIZED{' '}
+                      {activeSession.finalized_at
+                        ? `(${formatManilaDateTime(activeSession.finalized_at)})`
+                        : ''}
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 space-y-4">
+                {/* Session Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--km-border)] pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        title={PROGRAM_MAP[activeSession.program_code]?.name}
+                        className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]"
+                      >
+                        {activeSession.program_code}
+                      </span>
+                      <span className="text-xs font-semibold text-[var(--km-text-muted)]">
+                        {activeSession.year_level} · {activeSession.batch_section}
+                      </span>
+                    </div>
+                    <h4 className="mt-1 text-sm font-bold text-[var(--km-text)]">
+                      {activeSession.subject_title}
+                    </h4>
                   </div>
-                  <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                    {activeSession.subject_title}
-                  </h3>
-                </div>
 
                 <button
                   type="button"
@@ -696,7 +730,7 @@ export function AttendanceWorkflowView({
                                 {student.student_code}
                               </span>
                               {isScanned ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-950/60 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 dark:bg-orange-950/60 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
                                   <UserCheck className="h-3 w-3" />
                                   Scanned ({formatManilaTime(record?.scanned_at)})
                                 </span>
@@ -760,7 +794,7 @@ export function AttendanceWorkflowView({
                             }
                             onBlur={() => void handleSaveRemark(student)}
                             placeholder="Add remark (e.g., Forgot ID, Medical excuse)…"
-                            className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-blue-500 focus:outline-none disabled:opacity-60"
+                            className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-orange-500 focus:outline-none disabled:opacity-60"
                           />
                         </div>
                       </div>
@@ -795,7 +829,7 @@ export function AttendanceWorkflowView({
                         type="button"
                         disabled={finalizing}
                         onClick={() => void handleFinalizeSession(false)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Finalize Session</span>
@@ -815,6 +849,7 @@ export function AttendanceWorkflowView({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       )}

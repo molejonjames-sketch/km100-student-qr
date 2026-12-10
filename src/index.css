@@ -8,7 +8,13 @@
     font-family: var(--km-font-sans);
     background-color: var(--km-bg);
     color: var(--km-text);
+    caret-color: var(--km-primary);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: rgba(234, 88, 12, 0.18);
+    color: var(--km-text);
   }
 
   button,

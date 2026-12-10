@@ -56,12 +56,12 @@ export function Cr80PassModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Printable CR80 Student ID Pass"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -84,23 +84,27 @@ export function Cr80PassModal({
         <div className="p-5 flex flex-col items-center bg-slate-100 dark:bg-slate-950/60">
           {/* CR80 Landscape Card: 85.6mm x 53.98mm aspect ratio (~1.586:1) */}
           <div
-            className="cr80-print-area relative w-full max-w-[360px] rounded-xl bg-white text-slate-900 shadow-lg border border-slate-200 overflow-hidden"
+            className="cr80-print-area relative w-full max-w-[360px] rounded-lg bg-white text-slate-900 border border-slate-300 overflow-hidden"
             style={{ aspectRatio: '85.6 / 53.98' }}
           >
-            {/* Header Strip */}
-            <div className="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between">
-              <div className="min-w-0">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-blue-300 truncate">
-                  {INSTITUTION_NAME}
-                </p>
-                <p className="text-[8px] text-slate-300 tracking-wide">
-                  3-YEAR DIPLOMA STUDENT PASS
-                </p>
+            {/* Authentic Printed School ID Header Strip */}
+            <div className="bg-[#0F172A] text-white px-3.5 py-2 flex items-center justify-between gap-2 border-b-2 border-[#EA580C]">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/km100-logo.jpg"
+                  alt="KM100"
+                  className="h-7 w-7 rounded-full object-cover bg-white shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-white truncate">
+                    {INSTITUTION_NAME}
+                  </p>
+                  <p className="text-[8px] font-semibold uppercase tracking-widest text-orange-400">
+                    OFFICIAL DIPLOMA STUDENT ID
+                  </p>
+                </div>
               </div>
-              <span
-                className="rounded px-1.5 py-0.5 text-[9px] font-bold text-white shrink-0"
-                style={{ backgroundColor: program?.accentColor ?? '#2563eb' }}
-              >
+              <span className="rounded bg-[#EA580C] px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold text-white shrink-0">
                 {student.program_code}
               </span>
             </div>
@@ -124,7 +128,7 @@ export function Cr80PassModal({
                   <p className="text-xs font-bold text-slate-900 leading-tight line-clamp-2">
                     {student.full_name}
                   </p>
-                  <p className="text-[10px] font-mono font-bold text-blue-700">
+                  <p className="text-[10px] font-mono-tabular font-bold text-[#C2410C]">
                     {student.student_code}
                   </p>
                   <p className="text-[9px] text-slate-600 leading-tight">
@@ -195,7 +199,7 @@ export function Cr80PassModal({
               type="button"
               disabled={downloading}
               onClick={() => void handleDownloadPng()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-3.5 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/50 px-3.5 py-2 text-xs font-semibold text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 disabled:opacity-50 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{downloading ? 'Rendering…' : 'QR PNG (1000×1000)'}</span>
@@ -203,7 +207,7 @@ export function Cr80PassModal({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2e2e30] dark:bg-[var(--km-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print CR80 Pass</span>
