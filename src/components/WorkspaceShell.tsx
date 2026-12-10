@@ -62,7 +62,7 @@ interface WorkspaceShellProps {
 }
 
 export function WorkspaceShell({ user }: WorkspaceShellProps) {
-  const { signOut, isDemoMode } = useAuth();
+  const { signOut, isDemoMode, authNotice, clearAuthNotice } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const isAdmin = user.role === 'admin';
 
@@ -421,6 +421,22 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
 
         {/* Workspace Main Pane */}
         <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 space-y-5">
+          {authNotice && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-300"
+            >
+              <span>{authNotice}</span>
+              <button
+                type="button"
+                onClick={clearAuthNotice}
+                className="font-semibold underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {toastError && (
             <div
               role="alert"

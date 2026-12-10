@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Database,
   Eye,
@@ -22,10 +23,18 @@ import { DEMO_ACCOUNTS } from '../services/demoSeed';
 import type { ProgramCode } from '../types';
 
 export function LoginView() {
-  const { signIn, requestInstructor, isDemoMode } = useAuth();
+  const {
+    signIn,
+    requestInstructor,
+    sendPasswordReset,
+    enterDemoRecovery,
+    authNotice,
+    clearAuthNotice,
+    isDemoMode,
+  } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
-  const [mode, setMode] = useState<'signin' | 'request'>('signin');
+  const [mode, setMode] = useState<'signin' | 'request' | 'forgot'>('signin');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(isDemoMode ? DEMO_ACCOUNTS[0].email : '');
   const [password, setPassword] = useState(isDemoMode ? DEMO_ACCOUNTS[0].password : '');
@@ -35,16 +44,17 @@ export function LoginView() {
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
-  const switchMode = (next: 'signin' | 'request') => {
+  const switchMode = (next: 'signin' | 'request' | 'forgot') => {
     setMode(next);
     setError(null);
     setInfoMessage(null);
+    clearAuthNotice();
     if (next === 'request') {
       if (isDemoMode) {
         setEmail('');
         setPassword('');
       }
-    } else if (isDemoMode) {
+    } else if (next === 'signin' && isDemoMode) {
       setEmail(DEMO_ACCOUNTS[0].email);
       setPassword(DEMO_ACCOUNTS[0].password);
     }
@@ -64,6 +74,12 @@ export function LoginView() {
     try {
       if (mode === 'signin') {
         await signIn(email, password);
+      } else if (mode === 'forgot') {
+        const cleanEmail = email.trim();
+        await sendPasswordReset(cleanEmail);
+        setInfoMessage(
+          `If an account exists for ${cleanEmail}, a password reset link has been sent. Check your inbox or spam folder.`
+        );
       } else {
         const res = await requestInstructor({
           fullName,
@@ -138,31 +154,40 @@ export function LoginView() {
         </div>
 
         <div className="rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5 sm:p-6">
-          <div className="mb-5 grid grid-cols-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-1">
-            <button
-              type="button"
-              onClick={() => switchMode('signin')}
-              className={`min-h-[36px] rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'signin'
-                  ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
-                  : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)] border border-transparent'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode('request')}
-              className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'request'
-                  ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
-                  : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)] border border-transparent'
-              }`}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>Request Instructor Account</span>
-            </button>
-          </div>
+          {mode === 'forgot' ? (
+            <div className="mb-5">
+              <h2 className="text-base font-bold text-[var(--km-text)]">Reset Password</h2>
+              <p className="mt-1 text-xs text-[var(--km-text-muted)]">
+                Enter your registered staff email to receive a password reset link.
+              </p>
+            </div>
+          ) : (
+            <div className="mb-5 grid grid-cols-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-1">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className={`min-h-[36px] rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'signin'
+                    ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
+                    : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)] border border-transparent'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('request')}
+                className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  mode === 'request'
+                    ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
+                    : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)] border border-transparent'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>Request Instructor Account</span>
+              </button>
+            </div>
+          )}
 
           {isDemoMode && (
             <div className="mb-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200">
@@ -188,13 +213,24 @@ export function LoginView() {
             </div>
           )}
 
-          {infoMessage && (
+          {(infoMessage || authNotice) && (
             <div
               role="status"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-800 dark:text-emerald-300"
+              className="mb-4 flex items-start gap-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-800 dark:text-emerald-300"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{infoMessage}</span>
+              <div className="flex-1 space-y-2">
+                <p>{infoMessage || authNotice}</p>
+                {mode === 'forgot' && isDemoMode && infoMessage && (
+                  <button
+                    type="button"
+                    onClick={() => enterDemoRecovery(email)}
+                    className="inline-flex items-center rounded-md border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 cursor-pointer"
+                  >
+                    Open Demo Password Reset Screen
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -244,37 +280,50 @@ export function LoginView() {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={mode === 'request' ? 6 : undefined}
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'request' ? 'Min. 6 characters' : 'Enter your password'}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  title={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+            {mode !== 'forgot' && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+                  >
+                    Password
+                  </label>
+                  {mode === 'signin' && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="text-xs font-semibold text-[var(--km-primary)] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={mode === 'request' ? 6 : undefined}
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === 'request' ? 'Min. 6 characters' : 'Enter your password'}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {mode === 'request' && (
               <div>
@@ -315,12 +364,29 @@ export function LoginView() {
               {submitting
                 ? mode === 'signin'
                   ? 'Signing in…'
+                  : mode === 'forgot'
+                  ? 'Sending Reset Link…'
                   : 'Submitting Request…'
                 : mode === 'signin'
                 ? 'Sign In to Workspace'
+                : mode === 'forgot'
+                ? 'Send Reset Link'
                 : 'Submit Instructor Request'}
             </button>
           </form>
+
+          {mode === 'forgot' && (
+            <div className="mt-4 pt-4 border-t border-[var(--km-border)] text-center">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Sign In</span>
+              </button>
+            </div>
+          )}
 
           {mode === 'signin' && isDemoMode && (
             <div className="mt-5 border-t border-slate-200 dark:border-slate-800 pt-4">

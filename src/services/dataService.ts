@@ -281,6 +281,56 @@ export async function signOutUser(): Promise<void> {
   await supabase.auth.signOut();
 }
 
+export async function sendPasswordResetEmail(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) {
+    throw new Error('Please enter your email address.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    // Graceful local demo fallback — resolves cleanly so the UI can show confirmation.
+    return;
+  }
+
+  const redirectTo =
+    typeof window !== 'undefined' ? window.location.origin : undefined;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function updateUserPassword(
+  newPassword: string,
+  demoEmail?: string | null
+): Promise<void> {
+  if (newPassword.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const targetEmail = (demoEmail ?? loadDemoUser()?.email ?? '').trim().toLowerCase();
+    if (targetEmail) {
+      const updatedProfiles = snap.profiles.map((p) =>
+        p.email.toLowerCase() === targetEmail ? { ...p, password: newPassword } : p
+      );
+      await saveLocalSnapshot({ ...snap, profiles: updatedProfiles });
+    }
+    return;
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // DATA FETCHING & REALTIME
 // ---------------------------------------------------------------------------

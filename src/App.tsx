@@ -1,11 +1,16 @@
 import { AccountStatusGate } from './components/AccountStatusGate';
 import { LoginView } from './components/LoginView';
+import { ResetPasswordView } from './components/ResetPasswordView';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 
 function AppGate() {
-  const { user, loading } = useAuth();
+  const { user, loading, isPasswordRecovery } = useAuth();
+
+  if (isPasswordRecovery) {
+    return <ResetPasswordView />;
+  }
 
   if (loading) {
     return (

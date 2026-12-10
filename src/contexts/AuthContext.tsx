@@ -2,20 +2,46 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   getCurrentUserProfile,
   requestInstructorAccount,
+  sendPasswordResetEmail,
   signInWithPassword,
   signOutUser,
+  updateUserPassword,
   type InstructorRequestPayload,
   type InstructorRequestResult,
 } from '../services/dataService';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabaseClient';
 import type { UserProfile } from '../types';
 
+function detectRecoveryFromUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const searchParams = new URLSearchParams(window.location.search);
+  return (
+    hashParams.get('type') === 'recovery' ||
+    searchParams.get('type') === 'recovery'
+  );
+}
+
+function clearRecoveryUrlParams(): void {
+  if (typeof window === 'undefined') return;
+  if (window.location.hash || window.location.search) {
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+}
+
 interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
   isDemoMode: boolean;
+  isPasswordRecovery: boolean;
+  authNotice: string | null;
+  clearAuthNotice: () => void;
   signIn: (email: string, password: string) => Promise<UserProfile>;
   requestInstructor: (payload: InstructorRequestPayload) => Promise<InstructorRequestResult>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
+  enterDemoRecovery: (email?: string) => void;
+  cancelPasswordRecovery: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -25,6 +51,13 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() =>
+    detectRecoveryFromUrl()
+  );
+  const [demoRecoveryEmail, setDemoRecoveryEmail] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 
   const refreshProfile = useCallback(async () => {
     try {
@@ -42,7 +75,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setLoading(false);
+        if (session) {
+          void refreshProfile();
+        }
+        return;
+      }
+
       if (!session) {
         setUser(null);
         setLoading(false);
@@ -57,12 +99,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshProfile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    setAuthNotice(null);
     const profile = await signInWithPassword(email, password);
     setUser(profile);
     return profile;
   }, []);
 
   const requestInstructor = useCallback(async (payload: InstructorRequestPayload) => {
+    setAuthNotice(null);
     const res = await requestInstructorAccount(payload);
     if (res.profile) {
       setUser(res.profile);
@@ -70,7 +114,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res;
   }, []);
 
+  const sendPasswordReset = useCallback(async (email: string) => {
+    await sendPasswordResetEmail(email);
+  }, []);
+
+  const enterDemoRecovery = useCallback((email?: string) => {
+    setDemoRecoveryEmail(email?.trim().toLowerCase() || null);
+    setIsPasswordRecovery(true);
+  }, []);
+
+  const updatePassword = useCallback(
+    async (newPassword: string) => {
+      await updateUserPassword(newPassword, demoRecoveryEmail ?? user?.email);
+      clearRecoveryUrlParams();
+      setDemoRecoveryEmail(null);
+      setIsPasswordRecovery(false);
+      setAuthNotice('Password updated successfully.');
+      await refreshProfile();
+    },
+    [demoRecoveryEmail, user?.email, refreshProfile]
+  );
+
+  const cancelPasswordRecovery = useCallback(async () => {
+    clearRecoveryUrlParams();
+    setDemoRecoveryEmail(null);
+    setIsPasswordRecovery(false);
+    await signOutUser();
+    setUser(null);
+  }, []);
+
   const signOut = useCallback(async () => {
+    clearRecoveryUrlParams();
+    setIsPasswordRecovery(false);
+    setAuthNotice(null);
     await signOutUser();
     setUser(null);
   }, []);
@@ -81,8 +157,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         isDemoMode: !isSupabaseConfigured,
+        isPasswordRecovery,
+        authNotice,
+        clearAuthNotice,
         signIn,
         requestInstructor,
+        sendPasswordReset,
+        updatePassword,
+        enterDemoRecovery,
+        cancelPasswordRecovery,
         refreshProfile,
         signOut,
       }}
