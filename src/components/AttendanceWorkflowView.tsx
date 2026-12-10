@@ -371,26 +371,28 @@ export function AttendanceWorkflowView({
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-date" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Session Date
                 </label>
                 <input
+                  id="sess-date"
                   type="date"
                   required
                   value={sessionDate}
                   onChange={(e) => setSessionDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-program" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Diploma Program
                 </label>
                 <select
+                  id="sess-program"
                   value={programCode}
                   onChange={(e) => setProgramCode(e.target.value as ProgramCode)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 >
                   {availablePrograms.map((p) => (
                     <option key={p.code} value={p.code}>
@@ -401,13 +403,14 @@ export function AttendanceWorkflowView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-year" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Year Level
                 </label>
                 <select
+                  id="sess-year"
                   value={yearLevel}
                   onChange={(e) => setYearLevel(e.target.value as YearLevel)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 >
                   {YEAR_LEVELS.map((y) => (
                     <option key={y} value={y}>
@@ -418,13 +421,14 @@ export function AttendanceWorkflowView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-batch" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Batch / Section
                 </label>
                 <select
+                  id="sess-batch"
                   value={batchSection}
                   onChange={(e) => setBatchSection(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 >
                   {batches.map((b) => (
                     <option key={b} value={b}>
@@ -437,54 +441,58 @@ export function AttendanceWorkflowView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-subject" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Class / Subject Title *
                 </label>
                 <input
+                  id="sess-subject"
                   type="text"
                   required
                   value={subjectTitle}
                   onChange={(e) => setSubjectTitle(e.target.value)}
                   placeholder="e.g., Microcontroller Interfacing Lab"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-start" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Start Time (Late Check)
                 </label>
                 <input
+                  id="sess-start"
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-end" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   End Time
                 </label>
                 <input
+                  id="sess-end"
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="sess-grace" className="block text-[11px] font-semibold text-[var(--km-text)] mb-1">
                   Grace Window (mins)
                 </label>
                 <input
+                  id="sess-grace"
                   type="number"
                   min={0}
                   max={120}
                   value={graceMinutes}
                   onChange={(e) => setGraceMinutes(Number(e.target.value) || 0)}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)]"
                 />
               </div>
             </div>
@@ -493,7 +501,7 @@ export function AttendanceWorkflowView({
               <button
                 type="button"
                 onClick={() => setShowNewSessionForm(false)}
-                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="rounded-lg border border-[var(--km-border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
               >
                 Cancel
               </button>
@@ -511,17 +519,18 @@ export function AttendanceWorkflowView({
         {/* Session Picker */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="sess-active" className="block text-[11px] font-semibold text-[var(--km-text-muted)] mb-1">
               Active / Selected Class Session
             </label>
             <select
+              id="sess-active"
               aria-label="Select active class session"
               value={activeSession?.id ?? ''}
               onChange={(e) => {
                 setLastFeedback(null);
                 onSelectSession(e.target.value);
               }}
-              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
+              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-base sm:text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
             >
               {sessions.length === 0 ? (
                 <option value="">No class sessions yet — click “New Class Session” above to start</option>
@@ -674,8 +683,8 @@ export function AttendanceWorkflowView({
 
                 <button
                   type="button"
-                  onClick={() => exportSessionRollCallToXlsx(activeSession, roster)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 self-start cursor-pointer"
+                  onClick={() => void exportSessionRollCallToXlsx(activeSession, roster)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-3 text-xs font-semibold text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 self-start cursor-pointer"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Export Roll Call (.xlsx)</span>
@@ -701,14 +710,14 @@ export function AttendanceWorkflowView({
                 ))}
               </div>
 
-              {/* Roster List */}
+              {/* Dense Hairline-Divided Roll Call Roster */}
               {roster.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] p-6 text-center text-xs text-[var(--km-text-muted)]">
                   No active students enrolled in {activeSession.program_code}{' '}
                   {activeSession.year_level} ({activeSession.batch_section}).
                 </div>
               ) : (
-                <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+                <div className="rounded-lg border border-[var(--km-border)] divide-y divide-[var(--km-border)] max-h-[520px] overflow-y-auto">
                   {roster.map(({ student, record }) => {
                     const isScanned =
                       record?.scan_method === 'qr' || record?.scan_method === 'manual_code';
@@ -718,58 +727,61 @@ export function AttendanceWorkflowView({
                     return (
                       <div
                         key={student.id}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3 space-y-2.5"
+                        className="px-3 py-2.5 bg-[var(--km-surface)] hover:bg-[var(--km-surface-muted)]/40 transition-colors space-y-2"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-bold text-slate-900 dark:text-white">
-                                {student.full_name}
+                          <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-bold text-[var(--km-text)]">
+                              {student.full_name}
+                            </span>
+                            <span className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
+                              {student.student_code}
+                            </span>
+                            {isScanned ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-orange-100 dark:bg-orange-950/60 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-orange-800 dark:text-orange-300">
+                                <UserCheck className="h-3 w-3" />
+                                {formatManilaTime(record?.scanned_at)}
                               </span>
-                              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                {student.student_code}
+                            ) : record ? (
+                              <span className="rounded bg-[var(--km-surface-muted)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--km-text-muted)]">
+                                Manual
                               </span>
-                              {isScanned ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 dark:bg-orange-950/60 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
-                                  <UserCheck className="h-3 w-3" />
-                                  Scanned ({formatManilaTime(record?.scanned_at)})
-                                </span>
-                              ) : record ? (
-                                <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
-                                  Manual Roll Call
-                                </span>
-                              ) : (
-                                <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                                  Pending Roll Call
-                                </span>
-                              )}
-                            </div>
+                            ) : (
+                              <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                                Pending
+                              </span>
+                            )}
                           </div>
 
-                          {/* Status Selector Pills */}
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          {/* Segmented Status Controls */}
+                          <div
+                            className="inline-grid grid-cols-4 rounded-md border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] p-0.5 shrink-0"
+                            role="group"
+                            aria-label={`Attendance status for ${student.full_name}`}
+                          >
                             {(['Present', 'Late', 'Absent', 'Excused'] as AttendanceStatus[]).map(
                               (st) => {
                                 const selected = record?.status === st;
                                 const activeStyles =
                                   st === 'Present'
-                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    ? 'bg-emerald-600 text-white'
                                     : st === 'Late'
-                                    ? 'bg-amber-500 text-white border-amber-500'
+                                    ? 'bg-amber-600 text-white'
                                     : st === 'Absent'
-                                    ? 'bg-rose-600 text-white border-rose-600'
-                                    : 'bg-sky-600 text-white border-sky-600';
+                                    ? 'bg-rose-600 text-white'
+                                    : 'bg-slate-700 text-white dark:bg-slate-600';
 
                                 return (
                                   <button
                                     key={st}
                                     type="button"
                                     disabled={isLocked}
+                                    aria-pressed={selected}
                                     onClick={() => void handleManualRollCallStatus(student, st)}
-                                    className={`min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                    className={`min-h-[40px] sm:min-h-[28px] rounded px-2 text-[11px] font-semibold transition-colors ${
                                       selected
                                         ? activeStyles
-                                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                        : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)]'
                                     } disabled:opacity-60 cursor-pointer`}
                                   >
                                     {st}
@@ -780,23 +792,22 @@ export function AttendanceWorkflowView({
                           </div>
                         </div>
 
-                        {/* Remarks row */}
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            disabled={isLocked}
-                            value={currentRemark}
-                            onChange={(e) =>
-                              setRemarkDrafts((prev) => ({
-                                ...prev,
-                                [student.id]: e.target.value,
-                              }))
-                            }
-                            onBlur={() => void handleSaveRemark(student)}
-                            placeholder="Add remark (e.g., Forgot ID, Medical excuse)…"
-                            className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-orange-500 focus:outline-none disabled:opacity-60"
-                          />
-                        </div>
+                        {/* Inline Remark */}
+                        <input
+                          type="text"
+                          aria-label={`Remark for ${student.full_name}`}
+                          disabled={isLocked}
+                          value={currentRemark}
+                          onChange={(e) =>
+                            setRemarkDrafts((prev) => ({
+                              ...prev,
+                              [student.id]: e.target.value,
+                            }))
+                          }
+                          onBlur={() => void handleSaveRemark(student)}
+                          placeholder="Remark (e.g., Forgot ID, Medical excuse)…"
+                          className="w-full rounded-md border border-[var(--km-border)] bg-[var(--km-surface-muted)]/40 px-2.5 py-1 text-base sm:text-[11px] text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none disabled:opacity-60"
+                        />
                       </div>
                     );
                   })}

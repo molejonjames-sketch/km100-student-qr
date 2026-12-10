@@ -135,7 +135,7 @@ export function DashboardView({
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2">
               <CalendarCheck className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[var(--km-text)]">
                 Today&apos;s Class Sessions
               </h3>
             </div>
@@ -150,7 +150,7 @@ export function DashboardView({
           </div>
 
           {todaySessions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] p-6 text-center text-xs text-[var(--km-text-muted)]">
               {user.role === 'admin'
                 ? 'No class sessions started yet today.'
                 : 'No class sessions started yet today. Click “Start QR Scan & Roll Call” to launch one.'}
@@ -171,7 +171,7 @@ export function DashboardView({
                 return (
                   <div
                     key={sess.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)]/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -234,7 +234,7 @@ export function DashboardView({
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[var(--km-text)]">
                 Recent QR Check-Ins
               </h3>
             </div>
@@ -256,7 +256,7 @@ export function DashboardView({
               {recentScans.map(({ rec, student, session }) => (
                 <div
                   key={rec.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)]/50 px-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 dark:text-white truncate">

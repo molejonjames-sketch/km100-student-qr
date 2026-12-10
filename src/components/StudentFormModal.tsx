@@ -4,6 +4,7 @@ import { DIPLOMA_PROGRAMS, YEAR_LEVELS } from '../constants/programs';
 import type { StudentPayload } from '../services/dataService';
 import type { ProgramCode, Student, StudentStatus, YearLevel } from '../types';
 import { compressPhotoFile } from '../utils/qr';
+import { ModalDialog } from './ModalDialog';
 
 interface StudentFormModalProps {
   initialStudent?: Student | null;
@@ -85,19 +86,19 @@ export function StudentFormModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={initialStudent ? 'Edit Student Profile' : 'Register Diploma Student'}
+    <ModalDialog
+      ariaLabel={initialStudent ? 'Edit Student Profile' : 'Register Diploma Student'}
+      onClose={onClose}
+      disabled={saving}
+      maxWidthClass="max-w-lg"
+      className="max-h-[92vh] overflow-y-auto"
     >
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)]">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 sticky top-0 bg-white dark:bg-slate-900 z-10">
+        <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-4 sticky top-0 bg-[var(--km-surface)] z-10">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-[var(--km-text)]">
               {initialStudent ? `Edit Student (${initialStudent.student_code})` : 'Register Diploma Student'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--km-text-muted)]">
               {initialStudent
                 ? 'Update student profile, program cohort, or status.'
                 : 'Auto-generates KM100-STU code and unique QR badge token.'}
@@ -107,7 +108,7 @@ export function StudentFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close student form"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -169,28 +170,30 @@ export function StudentFormModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="stu-fullname" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
               Full Name *
             </label>
             <input
+              id="stu-fullname"
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g., Juan Carlo Dela Cruz"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="stu-program" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 3-Year Diploma Program *
               </label>
               <select
+                id="stu-program"
                 value={programCode}
                 onChange={(e) => setProgramCode(e.target.value as ProgramCode)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
               >
                 {DIPLOMA_PROGRAMS.map((p) => (
                   <option key={p.code} value={p.code}>
@@ -201,13 +204,14 @@ export function StudentFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="stu-year" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 Year Level *
               </label>
               <select
+                id="stu-year"
                 value={yearLevel}
                 onChange={(e) => setYearLevel(e.target.value as YearLevel)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
               >
                 {YEAR_LEVELS.map((yr) => (
                   <option key={yr} value={yr}>
@@ -220,13 +224,14 @@ export function StudentFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="stu-batch" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 Batch / Section *
               </label>
               <select
+                id="stu-batch"
                 value={batches.includes(batchSection) ? batchSection : '__custom__'}
                 onChange={(e) => setBatchSection(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
               >
                 {batches.map((b) => (
                   <option key={b} value={b}>
@@ -237,34 +242,37 @@ export function StudentFormModal({
               </select>
               {(batchSection === '__custom__' || !batches.includes(batchSection)) && (
                 <input
+                  id="stu-custom-batch"
                   type="text"
+                  aria-label="Custom Batch or Section"
                   value={batchSection === '__custom__' ? customBatch : batchSection}
                   onChange={(e) => {
                     setBatchSection('__custom__');
                     setCustomBatch(e.target.value);
                   }}
                   placeholder="e.g., Section D"
-                  className="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                  className="mt-2 w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
                 />
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <span className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 Enrollment Status
-              </label>
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
+              </span>
+              <div className="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="Enrollment Status">
                 {(['Active', 'Inactive'] as StudentStatus[]).map((st) => (
                   <button
                     key={st}
                     type="button"
+                    aria-pressed={status === st}
                     onClick={() => setStatus(st)}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`min-h-[38px] rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       status === st
                         ? st === 'Active'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-rose-600 bg-rose-600 text-white'
-                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300'
+                        : 'border-[var(--km-border-strong)] bg-[var(--km-surface)] text-[var(--km-text-muted)]'
                     }`}
                   >
                     {st}
@@ -276,50 +284,51 @@ export function StudentFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="stu-email" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 Email (Optional)
               </label>
               <input
+                id="stu-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@km100.edu.ph"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="stu-contact" className="block text-xs font-semibold text-[var(--km-text)] mb-1">
                 Contact Number (Optional)
               </label>
               <input
+                id="stu-contact"
                 type="text"
                 value={contactNumber}
                 onChange={(e) => setContactNumber(e.target.value)}
                 placeholder="0917-000-0000"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--km-border)] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="rounded-lg border border-[var(--km-border-strong)] px-4 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
+              className="rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               {saving ? 'Saving…' : initialStudent ? 'Save Changes' : 'Register & Issue QR'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

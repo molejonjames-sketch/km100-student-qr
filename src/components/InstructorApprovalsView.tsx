@@ -12,6 +12,7 @@ import {
 import { DIPLOMA_PROGRAMS, PROGRAM_MAP } from '../constants/programs';
 import type { ApprovalStatus, ProgramCode, UserProfile } from '../types';
 import { formatManilaDateTime } from '../utils/time';
+import { ModalDialog } from './ModalDialog';
 
 interface InstructorApprovalsViewProps {
   profiles: UserProfile[];
@@ -154,10 +155,11 @@ export function InstructorApprovalsView({
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--km-text-muted)]" />
           <input
             type="text"
+            aria-label="Search instructor or program"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search instructor or program…"
-            className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-1.5 text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
+            className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-1.5 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
           />
         </div>
       </div>
@@ -290,8 +292,9 @@ export function InstructorApprovalsView({
                               type="button"
                               disabled={isBusy}
                               onClick={() => setDeleteTarget(inst)}
+                              aria-label={`Delete ${inst.full_name}`}
                               title="Delete Instructor Account"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -341,13 +344,12 @@ export function InstructorApprovalsView({
       )}
 
       {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm Delete Instructor Account"
+        <ModalDialog
+          ariaLabel="Confirm Delete Instructor Account"
+          onClose={() => setDeleteTarget(null)}
+          disabled={deleting}
+          className="p-5"
         >
-          <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5">
             <h3 className="text-base font-bold text-[var(--km-text)]">
               Delete Instructor Account?
             </h3>
@@ -362,6 +364,7 @@ export function InstructorApprovalsView({
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
                 className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
               >
@@ -376,8 +379,7 @@ export function InstructorApprovalsView({
                 {deleting ? 'Deleting…' : 'Delete Account'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

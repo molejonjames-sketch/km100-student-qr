@@ -24,11 +24,15 @@ export function AccountStatusGate({ user }: AccountStatusGateProps) {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--km-bg)] px-4 py-8">
+    <main className="min-h-dvh flex items-center justify-center bg-[var(--km-bg)] px-4 py-8">
       <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-6 text-center space-y-4">
         <img
           src="/km100-logo.jpg"
           alt={INSTITUTION_NAME}
+          width={64}
+          height={64}
+          decoding="async"
+          fetchPriority="high"
           className="mx-auto h-16 w-16 rounded-full object-cover"
         />
         <div
@@ -122,6 +126,6 @@ export function AccountStatusGate({ user }: AccountStatusGateProps) {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

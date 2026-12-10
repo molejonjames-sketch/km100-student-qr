@@ -138,11 +138,15 @@ export function LoginView() {
         </button>
       </div>
 
-      <div className="mx-auto w-full max-w-md">
+      <main className="mx-auto w-full max-w-md">
         <div className="mb-5 text-center">
           <img
             src="/km100-logo.jpg"
             alt={INSTITUTION_NAME}
+            width={72}
+            height={72}
+            decoding="async"
+            fetchPriority="high"
             className="mx-auto mb-3 h-18 w-18 rounded-full object-cover"
           />
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--km-text)]">
@@ -239,7 +243,7 @@ export function LoginView() {
               <div>
                 <label
                   htmlFor="reg-fullname"
-                  className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5"
                 >
                   Full Name
                 </label>
@@ -252,7 +256,7 @@ export function LoginView() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g., Engr. Elena Reyes"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-3 py-2.5 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                   />
                 </div>
               </div>
@@ -261,7 +265,7 @@ export function LoginView() {
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5"
               >
                 Staff Email
               </label>
@@ -275,7 +279,7 @@ export function LoginView() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@km100.edu.ph"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-3 py-2.5 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
               </div>
             </div>
@@ -285,7 +289,7 @@ export function LoginView() {
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="login-password"
-                    className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+                    className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)]"
                   >
                     Password
                   </label>
@@ -310,14 +314,14 @@ export function LoginView() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={mode === 'request' ? 'Min. 6 characters' : 'Enter your password'}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2.5 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     title={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -327,7 +331,7 @@ export function LoginView() {
 
             {mode === 'request' && (
               <div>
-                <p className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
+                <p className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5">
                   Assigned / Primary Diploma Program(s)
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -359,7 +363,7 @@ export function LoginView() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[44px] rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+              className="w-full min-h-[44px] rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
             >
               {submitting
                 ? mode === 'signin'
@@ -424,7 +428,7 @@ export function LoginView() {
           <GraduationCap className="h-4 w-4" />
           <span>Diploma students do not require login accounts — scan QR badges in class.</span>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

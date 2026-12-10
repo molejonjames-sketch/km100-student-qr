@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { DIPLOMA_PROGRAMS, YEAR_LEVELS } from '../constants/programs';
 import type { Student } from '../types';
+import { ModalDialog } from './ModalDialog';
 
 interface ProgramsBatchesViewProps {
   students: Student[];
@@ -266,8 +267,9 @@ export function ProgramsBatchesView({
                   <button
                     type="submit"
                     disabled={isBusy || !editValue.trim()}
+                    aria-label={`Save rename for ${batch}`}
                     title="Save"
-                    className="rounded p-1 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 disabled:opacity-50 cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
                   </button>
@@ -275,8 +277,9 @@ export function ProgramsBatchesView({
                     type="button"
                     onClick={cancelEditing}
                     disabled={isBusy}
+                    aria-label="Cancel rename"
                     title="Cancel"
-                    className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+                    className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -295,24 +298,26 @@ export function ProgramsBatchesView({
                   {count}
                 </span>
                 {isAdmin && (
-                  <div className="ml-0.5 flex items-center gap-0.5 border-l border-[var(--km-border-strong)] pl-1.5">
+                  <div className="ml-0.5 flex items-center gap-1 border-l border-[var(--km-border-strong)] pl-1.5">
                     <button
                       type="button"
                       onClick={() => startEditing(batch)}
                       disabled={isBusy}
+                      aria-label={`Edit ${batch}`}
                       title={`Edit ${batch}`}
-                      className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-[var(--km-primary)] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-[var(--km-primary)] disabled:opacity-50 cursor-pointer"
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(batch)}
                       disabled={isBusy}
+                      aria-label={`Remove ${batch}`}
                       title={`Remove ${batch}`}
-                      className="rounded p-1 text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded text-[var(--km-text-muted)] hover:bg-[var(--km-surface)] hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50 cursor-pointer"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -325,10 +330,11 @@ export function ProgramsBatchesView({
           <form onSubmit={handleAddBatch} className="mt-4 flex flex-col sm:flex-row gap-2 max-w-md">
             <input
               type="text"
+              aria-label="New batch or section name"
               value={newBatch}
               onChange={(e) => setNewBatch(e.target.value)}
               placeholder="Add batch/section (e.g., Section D)"
-              className="flex-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
+              className="flex-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
             />
             <button
               type="submit"
@@ -343,13 +349,12 @@ export function ProgramsBatchesView({
       </div>
 
       {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm Remove Batch or Section"
+        <ModalDialog
+          ariaLabel="Confirm Remove Batch or Section"
+          onClose={() => setDeleteTarget(null)}
+          disabled={busyBatch === deleteTarget}
+          className="p-5"
         >
-          <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5">
             <div className="flex items-start gap-3">
               <div className="rounded-lg bg-amber-100 dark:bg-amber-950/60 p-2 text-amber-700 dark:text-amber-400 shrink-0">
                 <AlertTriangle className="h-5 w-5" />
@@ -401,8 +406,7 @@ export function ProgramsBatchesView({
                 {busyBatch === deleteTarget ? 'Removing…' : 'Remove Section'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -47,13 +47,24 @@ import type {
   UserProfile,
 } from '../types';
 import { computeDashboardKPIs } from '../utils/analytics';
-import { AttendanceLogsView } from './AttendanceLogsView';
-import { AttendanceWorkflowView } from './AttendanceWorkflowView';
 import { DashboardView } from './DashboardView';
-import { InstructorApprovalsView } from './InstructorApprovalsView';
 import { KpiBar, LiveStatusStrip } from './KpiBar';
-import { ProgramsBatchesView } from './ProgramsBatchesView';
-import { StudentDirectoryView } from './StudentDirectoryView';
+
+const AttendanceLogsView = lazy(() =>
+  import('./AttendanceLogsView').then((m) => ({ default: m.AttendanceLogsView }))
+);
+const AttendanceWorkflowView = lazy(() =>
+  import('./AttendanceWorkflowView').then((m) => ({ default: m.AttendanceWorkflowView }))
+);
+const InstructorApprovalsView = lazy(() =>
+  import('./InstructorApprovalsView').then((m) => ({ default: m.InstructorApprovalsView }))
+);
+const ProgramsBatchesView = lazy(() =>
+  import('./ProgramsBatchesView').then((m) => ({ default: m.ProgramsBatchesView }))
+);
+const StudentDirectoryView = lazy(() =>
+  import('./StudentDirectoryView').then((m) => ({ default: m.StudentDirectoryView }))
+);
 
 type TabKey = 'dashboard' | 'attendance' | 'students' | 'programs' | 'approvals' | 'logs';
 
@@ -278,7 +289,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[var(--km-bg)] text-[var(--km-text)] animate-workspace-enter pb-20 md:pb-0">
+    <div className="min-h-dvh flex flex-col bg-[var(--km-bg)] text-[var(--km-text)] animate-workspace-enter pb-24 md:pb-0">
       {/* Sticky Top Header — Sign Out & Controls always visible on mobile and desktop */}
       <header className="sticky top-0 z-40 border-b border-[var(--km-border)] bg-[var(--km-surface)]">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
@@ -286,6 +297,10 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
             <img
               src="/km100-logo.jpg"
               alt={INSTITUTION_NAME}
+              width={36}
+              height={36}
+              decoding="async"
+              fetchPriority="high"
               className="h-9 w-9 rounded-full object-cover shrink-0"
             />
             <div className="min-w-0">
@@ -457,11 +472,17 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
           {activeTab === 'dashboard' ? <KpiBar kpis={kpis} /> : <LiveStatusStrip kpis={kpis} />}
 
           {loadingData ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-8 text-center text-xs text-[var(--km-text-muted)]">
               Loading KM100 workspace…
             </div>
           ) : (
-            <>
+            <Suspense
+              fallback={
+                <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-8 text-center text-xs text-[var(--km-text-muted)]">
+                  Loading view…
+                </div>
+              }
+            >
               {activeTab === 'dashboard' && (
                 <DashboardView
                   user={user}
@@ -533,7 +554,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                   attendance={data.attendance}
                 />
               )}
-            </>
+            </Suspense>
           )}
         </main>
       </div>
@@ -541,7 +562,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       {/* Mobile Bottom Tab Bar — Always visible & unclipped on mobile viewports */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--km-border)] bg-[var(--km-surface)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--km-border)] bg-[var(--km-surface)] pb-[env(safe-area-inset-bottom)]"
       >
         <div
           className={`grid ${

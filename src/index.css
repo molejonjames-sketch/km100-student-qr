@@ -9,6 +9,7 @@
     background-color: var(--km-bg);
     color: var(--km-text);
     caret-color: var(--km-primary);
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 

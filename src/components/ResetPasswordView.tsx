@@ -65,11 +65,15 @@ export function ResetPasswordView() {
         </button>
       </div>
 
-      <div className="mx-auto w-full max-w-md">
+      <main className="mx-auto w-full max-w-md">
         <div className="mb-5 text-center">
           <img
             src="/km100-logo.jpg"
             alt={INSTITUTION_NAME}
+            width={72}
+            height={72}
+            decoding="async"
+            fetchPriority="high"
             className="mx-auto mb-3 h-18 w-18 rounded-full object-cover"
           />
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--km-text)]">
@@ -117,13 +121,13 @@ export function ResetPasswordView() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Min. 6 characters"
-                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2.5 text-sm text-[var(--km-text)] placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2.5 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
                 >
                   {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -148,7 +152,7 @@ export function ResetPasswordView() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your new password"
-                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2.5 text-sm text-[var(--km-text)] placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2.5 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
                 <button
                   type="button"
@@ -156,7 +160,7 @@ export function ResetPasswordView() {
                   aria-label={
                     showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
                   }
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -187,7 +191,7 @@ export function ResetPasswordView() {
             </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

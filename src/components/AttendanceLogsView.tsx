@@ -111,10 +111,10 @@ export function AttendanceLogsView({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
             Attendance Logs &amp; Training Hours
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[var(--km-text-muted)]">
             Total accumulated hours ({rangeLabel}):{' '}
             <span className="font-bold text-orange-600 dark:text-orange-400">
               {formatTrainingHours(totalRangeMinutes)}
@@ -126,9 +126,9 @@ export function AttendanceLogsView({
           <button
             type="button"
             onClick={() =>
-              exportAttendanceSummaryToXlsx(filteredSummaries, filteredLogs, sessions, students)
+              void exportAttendanceSummaryToXlsx(filteredSummaries, filteredLogs, sessions, students)
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <span>Export Hours (.xlsx)</span>
@@ -137,9 +137,9 @@ export function AttendanceLogsView({
           <button
             type="button"
             onClick={() => exportScanHistoryToCsv(filteredLogs, sessions, students)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
-            <Download className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+            <Download className="h-4 w-4 text-[var(--km-primary)]" />
             <span>Scan History (.csv)</span>
           </button>
         </div>
@@ -148,7 +148,7 @@ export function AttendanceLogsView({
       {/* Controls */}
       <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+          <div className="inline-flex rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-0.5">
             {(
               [
                 ['hours', 'Training Hours'],
@@ -161,8 +161,8 @@ export function AttendanceLogsView({
                 onClick={() => setTab(key)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   tab === key
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--km-surface)] text-[var(--km-text)] border border-[var(--km-border)]'
+                    : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)] border border-transparent'
                 }`}
               >
                 {label}
@@ -170,7 +170,7 @@ export function AttendanceLogsView({
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+          <div className="inline-flex rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-0.5">
             {(
               [
                 ['today', 'Today'],
@@ -184,8 +184,8 @@ export function AttendanceLogsView({
                 onClick={() => setRange(key)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   range === key
-                    ? 'bg-[var(--km-primary)] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--km-primary)] text-white'
+                    : 'text-[var(--km-text-muted)] hover:text-[var(--km-text)]'
                 }`}
               >
                 {label}
@@ -199,10 +199,11 @@ export function AttendanceLogsView({
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
+              aria-label="Search student or subject"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student or subject…"
-              className="w-full sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:border-orange-500 focus:outline-none"
+              className="w-full sm:w-56 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-1.5 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
             />
           </div>
 
@@ -210,7 +211,7 @@ export function AttendanceLogsView({
             aria-label="Filter logs by program"
             value={programFilter}
             onChange={(e) => setProgramFilter(e.target.value as ProgramCode | 'ALL')}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-800 dark:text-white focus:border-orange-500 focus:outline-none"
+            className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-1.5 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
           >
             <option value="ALL">All Programs</option>
             {(user.role === 'instructor' && user.assigned_courses.length > 0
@@ -240,19 +241,19 @@ export function AttendanceLogsView({
                   <th className="px-4 py-3">Last Scanned</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--km-border)]">
                 {filteredSummaries.map((item) => {
                   const prog = PROGRAM_MAP[item.student.program_code];
                   return (
                     <tr
                       key={item.student.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      className="hover:bg-[var(--km-surface-muted)]/60"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900 dark:text-white">
+                        <p className="font-semibold text-[var(--km-text)]">
                           {item.student.full_name}
                         </p>
-                        <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
                           {item.student.student_code}
                         </p>
                       </td>
@@ -301,7 +302,7 @@ export function AttendanceLogsView({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 font-semibold">
+                  <tr className="border-b border-[var(--km-border)] bg-[var(--km-surface-muted)] text-[11px] uppercase tracking-wide text-[var(--km-text-muted)] font-semibold">
                     <th className="px-4 py-3">Date &amp; Subject</th>
                     <th className="px-3 py-3">Student</th>
                     <th className="px-3 py-3">Status</th>
@@ -311,7 +312,7 @@ export function AttendanceLogsView({
                     <th className="px-4 py-3">Remarks</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--km-border)]">
                   {filteredLogs.map((rec) => {
                     const st = studentMap.get(rec.student_id);
                     const sess = sessionMap.get(rec.session_id);
@@ -328,10 +329,10 @@ export function AttendanceLogsView({
                     return (
                       <tr
                         key={rec.id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        className="hover:bg-[var(--km-surface-muted)]/60"
                       >
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="font-semibold text-[var(--km-text)]">
                             {sess.subject_title}
                           </p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -339,10 +340,10 @@ export function AttendanceLogsView({
                           </p>
                         </td>
                         <td className="px-3 py-3">
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="font-semibold text-[var(--km-text)]">
                             {st.full_name}
                           </p>
-                          <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
                             {st.student_code}
                           </p>
                         </td>

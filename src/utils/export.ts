@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { PROGRAM_MAP } from '../constants/programs';
 import type {
   ClassSession,
@@ -6,52 +5,110 @@ import type {
   Student,
   StudentTrainingSummary,
 } from '../types';
+import { generateQrDataUrl } from './qr';
 import {
   formatManilaDateTime,
   formatTrainingHours,
   getManilaDateString,
 } from './time';
 
-export function exportStudentsToXlsx(students: Student[]): void {
-  const rows = students.map((s) => ({
-    'Student ID': s.student_code,
-    'Full Name': s.full_name,
-    'Program Code': s.program_code,
-    'Diploma Program': PROGRAM_MAP[s.program_code]?.name ?? s.program_code,
-    'Year Level': s.year_level,
-    'Batch / Section': s.batch_section,
-    Status: s.status,
-    'QR Security Token': s.qr_token,
-    Email: s.email ?? '',
-    'Contact Number': s.contact_number ?? '',
-    'Registered At (Manila)': formatManilaDateTime(s.created_at),
-  }));
+export async function exportStudentsToXlsx(students: Student[]): Promise<void> {
+  const ExcelJSModule = await import('exceljs');
+  const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'KM100 Skills & Training Center, Inc.';
+  workbook.created = new Date();
 
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [
-    { wch: 16 },
-    { wch: 28 },
-    { wch: 14 },
-    { wch: 42 },
-    { wch: 12 },
-    { wch: 16 },
-    { wch: 10 },
-    { wch: 26 },
-    { wch: 26 },
-    { wch: 16 },
-    { wch: 24 },
+  const worksheet = workbook.addWorksheet('Diploma Students', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  worksheet.columns = [
+    { header: 'QR Code', key: 'qr', width: 18 },
+    { header: 'Student ID', key: 'student_code', width: 16 },
+    { header: 'Full Name', key: 'full_name', width: 28 },
+    { header: 'Program Code', key: 'program_code', width: 14 },
+    { header: 'Diploma Program', key: 'program_name', width: 42 },
+    { header: 'Year Level', key: 'year_level', width: 12 },
+    { header: 'Batch / Section', key: 'batch_section', width: 16 },
+    { header: 'Status', key: 'status', width: 10 },
+    { header: 'QR Security Token', key: 'qr_token', width: 26 },
+    { header: 'Email', key: 'email', width: 26 },
+    { header: 'Contact Number', key: 'contact_number', width: 16 },
+    { header: 'Registered At', key: 'created_at', width: 24 },
   ];
-  XLSX.utils.book_append_sheet(wb, ws, 'Diploma Students');
-  XLSX.writeFile(wb, `km100-student-qr-roster-${getManilaDateString()}.xlsx`);
+
+  // Style header row
+  const headerRow = worksheet.getRow(1);
+  headerRow.height = 28;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF0F172A' },
+    };
+    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+  });
+  headerRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+
+  // Generate QR PNGs and populate rows
+  for (let i = 0; i < students.length; i++) {
+    const s = students[i];
+    const row = worksheet.addRow({
+      qr: '',
+      student_code: s.student_code,
+      full_name: s.full_name,
+      program_code: s.program_code,
+      program_name: PROGRAM_MAP[s.program_code]?.name ?? s.program_code,
+      year_level: s.year_level,
+      batch_section: s.batch_section,
+      status: s.status,
+      qr_token: s.qr_token,
+      email: s.email ?? '',
+      contact_number: s.contact_number ?? '',
+      created_at: formatManilaDateTime(s.created_at),
+    });
+
+    row.height = 92;
+    row.eachCell((cell) => {
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+    });
+
+    const qrDataUrl = await generateQrDataUrl(s.qr_token, 220);
+    const imageId = workbook.addImage({
+      base64: qrDataUrl,
+      extension: 'png',
+    });
+
+    worksheet.addImage(imageId, {
+      tl: { col: 0.12, row: i + 1 + 0.08 },
+      ext: { width: 108, height: 108 },
+      editAs: 'oneCell',
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `km100-student-qr-roster-${getManilaDateString()}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
-export function exportAttendanceSummaryToXlsx(
+export async function exportAttendanceSummaryToXlsx(
   summaries: StudentTrainingSummary[],
   attendance: SessionAttendance[],
   sessions: ClassSession[],
   students: Student[]
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const studentMap = new Map(students.map((s) => [s.id, s]));
   const sessionMap = new Map(sessions.map((s) => [s.id, s]));
 
@@ -131,13 +188,14 @@ export function exportAttendanceSummaryToXlsx(
   XLSX.writeFile(wb, `km100-attendance-hours-${getManilaDateString()}.xlsx`);
 }
 
-export function exportSessionRollCallToXlsx(
+export async function exportSessionRollCallToXlsx(
   session: ClassSession,
   roster: Array<{
     student: Student;
     record?: SessionAttendance;
   }>
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const rows = roster.map(({ student, record }) => ({
     'Session Date': session.session_date,
     Subject: session.subject_title,

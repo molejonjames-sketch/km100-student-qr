@@ -6,9 +6,10 @@
   --km-border-strong: #cbd5e1;
   --km-text: #0f172a;
   --km-text-muted: #475569;
-  --km-primary: #ea580c;
-  --km-primary-hover: #c2410c;
+  --km-primary: #c2410c;
+  --km-primary-hover: #9a3412;
   --km-primary-fg: #ffffff;
+  --km-accent: #ea580c;
   --km-ink: #0f172a;
   --km-success: #15803d;
   --km-warning: #b45309;
@@ -25,9 +26,10 @@
   --km-border-strong: #334155;
   --km-text: #f8fafc;
   --km-text-muted: #94a3b8;
-  --km-primary: #ea580c;
-  --km-primary-hover: #c2410c;
+  --km-primary: #c2410c;
+  --km-primary-hover: #9a3412;
   --km-primary-fg: #ffffff;
+  --km-accent: #ea580c;
   --km-ink: #0f172a;
   --km-success: #22c55e;
   --km-warning: #f59e0b;

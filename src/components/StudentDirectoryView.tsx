@@ -18,6 +18,7 @@ import type { ProgramCode, Student, StudentStatus, YearLevel } from '../types';
 import { exportStudentsToXlsx } from '../utils/export';
 import { downloadBrandedQrPng } from '../utils/qr';
 import { Cr80PassModal } from './Cr80PassModal';
+import { ModalDialog } from './ModalDialog';
 import { StudentFormModal } from './StudentFormModal';
 
 interface StudentDirectoryViewProps {
@@ -50,6 +51,7 @@ export function StudentDirectoryView({
   const [passStudent, setPassStudent] = useState<Student | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,11 +97,15 @@ export function StudentDirectoryView({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => exportStudentsToXlsx(filtered)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            disabled={exporting || filtered.length === 0}
+            onClick={() => {
+              setExporting(true);
+              void exportStudentsToXlsx(filtered).finally(() => setExporting(false));
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Export Roster (.xlsx)</span>
+            <span>{exporting ? 'Exporting with QRs…' : 'Export Roster (.xlsx)'}</span>
           </button>
 
           {isAdmin && (
@@ -109,7 +115,7 @@ export function StudentDirectoryView({
                 setEditingStudent(null);
                 setFormOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Register Student</span>
@@ -119,15 +125,16 @@ export function StudentDirectoryView({
       </div>
 
       {/* Filters Bar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+      <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
         <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--km-text-muted)]" />
           <input
             type="text"
+            aria-label="Search students by name, code, or token"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, KM100-STU code, or token…"
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-orange-500 focus:outline-none"
+            className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
           />
         </div>
 
@@ -135,7 +142,7 @@ export function StudentDirectoryView({
           aria-label="Filter by Diploma Program"
           value={programFilter}
           onChange={(e) => setProgramFilter(e.target.value as ProgramCode | 'ALL')}
-          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:outline-none"
+          className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
           <option value="ALL">All 7 Programs</option>
           {DIPLOMA_PROGRAMS.map((p) => (
@@ -149,7 +156,7 @@ export function StudentDirectoryView({
           aria-label="Filter by Year Level"
           value={yearFilter}
           onChange={(e) => setYearFilter(e.target.value as YearLevel | 'ALL')}
-          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:outline-none"
+          className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
           <option value="ALL">All Year Levels</option>
           {YEAR_LEVELS.map((y) => (
@@ -163,7 +170,7 @@ export function StudentDirectoryView({
           aria-label="Filter by Batch or Section"
           value={batchFilter}
           onChange={(e) => setBatchFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:outline-none"
+          className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
           <option value="ALL">All Batches / Sections</option>
           {batches.map((b) => (
@@ -177,7 +184,7 @@ export function StudentDirectoryView({
           aria-label="Filter by Enrollment Status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as StudentStatus | 'ALL')}
-          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:outline-none"
+          className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
           <option value="ALL">All Statuses</option>
           <option value="Active">Active</option>
@@ -284,8 +291,9 @@ export function StudentDirectoryView({
                           <button
                             type="button"
                             onClick={() => setPassStudent(student)}
+                            aria-label={`View or print CR80 ID pass for ${student.full_name}`}
                             title="View / Print CR80 ID Pass"
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2 text-[11px] font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+                            className="inline-flex h-9 sm:h-8 items-center gap-1 rounded-md border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2 text-[11px] font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
                           >
                             <CreditCard className="h-3.5 w-3.5 text-[var(--km-primary)]" />
                             <span className="hidden sm:inline">CR80 Pass</span>
@@ -294,8 +302,9 @@ export function StudentDirectoryView({
                           <button
                             type="button"
                             onClick={() => void downloadBrandedQrPng(student)}
+                            aria-label={`Download QR PNG for ${student.full_name}`}
                             title="Download 1000x1000 QR PNG"
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2 text-[11px] font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+                            className="inline-flex h-9 sm:h-8 items-center gap-1 rounded-md border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-2 text-[11px] font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
                           >
                             <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span className="hidden md:inline">QR PNG</span>
@@ -306,8 +315,13 @@ export function StudentDirectoryView({
                               <button
                                 type="button"
                                 onClick={() => void onToggleStatus(student)}
+                                aria-label={
+                                  student.status === 'Active'
+                                    ? `Mark ${student.full_name} inactive`
+                                    : `Mark ${student.full_name} active`
+                                }
                                 title={student.status === 'Active' ? 'Mark Inactive' : 'Mark Active'}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+                                className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
                               >
                                 {student.status === 'Active' ? (
                                   <UserX className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
@@ -321,16 +335,18 @@ export function StudentDirectoryView({
                                   setEditingStudent(student);
                                   setFormOpen(true);
                                 }}
+                                aria-label={`Edit ${student.full_name}`}
                                 title="Edit Student"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] hover:text-[var(--km-primary)] cursor-pointer"
+                                className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] hover:text-[var(--km-primary)] cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(student)}
+                                aria-label={`Delete ${student.full_name}`}
                                 title="Delete Student"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 cursor-pointer"
+                                className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -372,19 +388,18 @@ export function StudentDirectoryView({
       )}
 
       {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm Cascading Student Deletion"
+        <ModalDialog
+          ariaLabel="Confirm Cascading Student Deletion"
+          onClose={() => setDeleteTarget(null)}
+          disabled={deleting}
+          className="p-5"
         >
-          <div className="w-full max-w-md rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] p-5">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Delete Student & Attendance History?
+            <h3 className="text-base font-bold text-[var(--km-text)]">
+              Delete Student &amp; Attendance History?
             </h3>
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="mt-2 text-xs text-[var(--km-text-muted)] leading-relaxed">
               You are about to permanently delete{' '}
-              <span className="font-bold text-slate-900 dark:text-white">
+              <span className="font-bold text-[var(--km-text)]">
                 {deleteTarget.full_name} ({deleteTarget.student_code})
               </span>
               . This will cascade and remove all attendance records linked to this student.
@@ -392,8 +407,9 @@ export function StudentDirectoryView({
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
               >
                 Cancel
               </button>
@@ -401,13 +417,12 @@ export function StudentDirectoryView({
                 type="button"
                 disabled={deleting}
                 onClick={() => void handleConfirmDelete()}
-                className="rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 {deleting ? 'Deleting…' : 'Delete Permanently'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

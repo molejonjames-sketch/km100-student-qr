@@ -9,7 +9,7 @@
       content="KM100 Web-Based Diploma Student QR Attendance & Roll-Call System for KM100 Skills & Training Center, Inc."
     />
     <meta name="application-name" content="km100-student-qr" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="KM100 QR" />
     <link rel="manifest" href="/manifest.json" />
@@ -18,9 +18,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <title>KM100 Web-Based Diploma Student QR Attendance &amp; Roll-Call System</title>
   </head>
   <body class="bg-[var(--km-bg)] text-[var(--km-text)] antialiased">

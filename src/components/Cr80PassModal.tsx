@@ -3,6 +3,7 @@ import { Download, Printer, RefreshCw, Shield, User, X } from 'lucide-react';
 import { INSTITUTION_NAME, PROGRAM_MAP } from '../constants/programs';
 import type { Student } from '../types';
 import { downloadBrandedQrPng, generateQrDataUrl } from '../utils/qr';
+import { ModalDialog } from './ModalDialog';
 
 interface Cr80PassModalProps {
   student: Student;
@@ -55,19 +56,18 @@ export function Cr80PassModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Printable CR80 Student ID Pass"
+    <ModalDialog
+      ariaLabel="Printable CR80 Student ID Pass"
+      onClose={onClose}
+      maxWidthClass="max-w-lg"
+      className="overflow-hidden"
     >
-      <div className="w-full max-w-lg rounded-xl border border-[var(--km-border-strong)] bg-[var(--km-surface)] overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-3.5">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-[var(--km-text)]">
               CR80 Diploma Student ID Pass
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--km-text-muted)]">
               Standard CR80 size (85.6mm × 53.98mm) · Print or download 1000×1000 QR PNG
             </p>
           </div>
@@ -75,13 +75,13 @@ export function Cr80PassModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-5 flex flex-col items-center bg-slate-100 dark:bg-slate-950/60">
+        <div className="p-5 flex flex-col items-center bg-[var(--km-surface-muted)]">
           {/* CR80 Landscape Card: 85.6mm x 53.98mm aspect ratio (~1.586:1) */}
           <div
             className="cr80-print-area relative w-full max-w-[360px] rounded-lg bg-white text-slate-900 border border-slate-300 overflow-hidden"
@@ -93,6 +93,8 @@ export function Cr80PassModal({
                 <img
                   src="/km100-logo.jpg"
                   alt="KM100"
+                  width={28}
+                  height={28}
                   className="h-7 w-7 rounded-full object-cover bg-white shrink-0"
                 />
                 <div className="min-w-0">
@@ -214,7 +216,6 @@ export function Cr80PassModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

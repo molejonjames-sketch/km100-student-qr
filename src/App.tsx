@@ -1,23 +1,39 @@
-import { AccountStatusGate } from './components/AccountStatusGate';
+import { lazy, Suspense } from 'react';
 import { LoginView } from './components/LoginView';
-import { ResetPasswordView } from './components/ResetPasswordView';
-import { WorkspaceShell } from './components/WorkspaceShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+
+const AccountStatusGate = lazy(() =>
+  import('./components/AccountStatusGate').then((m) => ({ default: m.AccountStatusGate }))
+);
+const ResetPasswordView = lazy(() =>
+  import('./components/ResetPasswordView').then((m) => ({ default: m.ResetPasswordView }))
+);
+const WorkspaceShell = lazy(() =>
+  import('./components/WorkspaceShell').then((m) => ({ default: m.WorkspaceShell }))
+);
+
+function PageFallback() {
+  return (
+    <main className="min-h-dvh flex items-center justify-center bg-[var(--km-bg)] text-xs font-medium text-[var(--km-text-muted)]">
+      Initializing KM100 workspace…
+    </main>
+  );
+}
 
 function AppGate() {
   const { user, loading, isPasswordRecovery } = useAuth();
 
   if (isPasswordRecovery) {
-    return <ResetPasswordView />;
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <ResetPasswordView />
+      </Suspense>
+    );
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-500 dark:text-slate-400">
-        Initializing KM100 workspace…
-      </div>
-    );
+    return <PageFallback />;
   }
 
   if (!user) {
@@ -28,10 +44,18 @@ function AppGate() {
     user.approval_status === 'rejected' ||
     (user.role === 'instructor' && user.approval_status !== 'approved')
   ) {
-    return <AccountStatusGate user={user} />;
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <AccountStatusGate user={user} />
+      </Suspense>
+    );
   }
 
-  return <WorkspaceShell user={user} />;
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <WorkspaceShell user={user} />
+    </Suspense>
+  );
 }
 
 export function App() {

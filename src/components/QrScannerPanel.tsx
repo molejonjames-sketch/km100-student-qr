@@ -313,10 +313,10 @@ export function QrScannerPanel({
     <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-bold text-[var(--km-text)]">
             Student QR Check-In Scanner
           </h3>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-[var(--km-text-muted)]">
             {mirrorPreview
               ? 'Front camera preview mirrored · QR frame decoded unmirrored'
               : 'Rear / standard camera view (unmirrored)'}
@@ -327,8 +327,9 @@ export function QrScannerPanel({
           <button
             type="button"
             onClick={onToggleSound}
+            aria-label={soundEnabled ? 'Mute scan sounds' : 'Enable scan sounds'}
             title={soundEnabled ? 'Mute scan sounds' : 'Enable scan sounds'}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-2.5 text-xs font-medium text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
           >
             {soundEnabled ? (
               <Volume2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
@@ -357,8 +358,9 @@ export function QrScannerPanel({
             type="button"
             disabled={disabled}
             onClick={handleSwitchFacing}
+            aria-label="Switch Front or Rear Camera"
             title="Switch Front / Rear Camera"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-2.5 text-xs font-medium text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
           >
             <SwitchCamera className="h-3.5 w-3.5" />
             <span>{facingMode === 'environment' ? 'Rear' : 'Front'}</span>
@@ -372,7 +374,7 @@ export function QrScannerPanel({
           aria-label="Select camera device"
           value={selectedDeviceId}
           onChange={(e) => handleSelectDevice(e.target.value)}
-          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200"
+          className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-1.5 text-base sm:text-xs text-[var(--km-text)]"
         >
           {devices.map((d) => (
             <option key={d.deviceId} value={d.deviceId}>
@@ -486,7 +488,7 @@ export function QrScannerPanel({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="KM100-STU-001"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-8 pr-2.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:border-orange-500 focus:outline-none disabled:opacity-50"
+              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-8 pr-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none disabled:opacity-50"
             />
           </div>
           <button
