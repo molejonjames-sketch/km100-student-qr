@@ -11,7 +11,7 @@ interface ModalDialogProps {
 
 /**
  * Accessible institutional dialog shell with Escape-key dismissal,
- * backdrop click handling, initial focus, and focus restoration.
+ * backdrop click handling, initial focus on mount only, and focus restoration.
  */
 export function ModalDialog({
   ariaLabel,
@@ -23,21 +23,29 @@ export function ModalDialog({
 }: ModalDialogProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const disabledRef = useRef(disabled);
+
+  onCloseRef.current = onClose;
+  disabledRef.current = disabled;
 
   useEffect(() => {
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const container = containerRef.current;
     if (container) {
-      const focusable = container.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      const preferredField = container.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
       );
-      (focusable ?? container).focus();
+      const fallbackFocusable = container.querySelector<HTMLElement>(
+        'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (preferredField ?? fallbackFocusable ?? container).focus();
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !disabled) {
+      if (e.key === 'Escape' && !disabledRef.current) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && container) {
@@ -64,7 +72,7 @@ export function ModalDialog({
       document.removeEventListener('keydown', handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [onClose, disabled]);
+  }, []);
 
   return (
     <div
@@ -73,8 +81,8 @@ export function ModalDialog({
       aria-modal="true"
       aria-label={ariaLabel}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !disabled) {
-          onClose();
+        if (e.target === e.currentTarget && !disabledRef.current) {
+          onCloseRef.current();
         }
       }}
     >

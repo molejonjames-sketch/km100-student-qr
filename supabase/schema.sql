@@ -422,6 +422,115 @@ $$;
 
 grant execute on function public.delete_instructor_account(uuid) to authenticated;
 
+-- Helper returning the earliest approved Admin (Primary / Super Admin)
+create or replace function public.primary_admin_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select id
+  from public.profiles
+  where role = 'admin'
+    and approval_status = 'approved'
+  order by created_at asc, id asc
+  limit 1;
+$$;
+
+grant execute on function public.primary_admin_id() to authenticated;
+
+-- RPC to permanently delete another Admin from auth.users (cascades to profiles).
+-- Restricted strictly to the first (Primary) Admin account.
+create or replace function public.delete_admin_account(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  first_admin uuid := public.primary_admin_id();
+begin
+  if first_admin is null or auth.uid() <> first_admin then
+    raise exception 'Only the Primary (first) Admin account can delete other Admin accounts.';
+  end if;
+
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot delete your own Primary Admin account.';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles where id = target_user_id and role = 'admin'
+  ) then
+    raise exception 'Target Admin profile not found.';
+  end if;
+
+  delete from auth.users where id = target_user_id;
+end;
+$$;
+
+grant execute on function public.delete_admin_account(uuid) to authenticated;
+
+-- RPC allowing an existing Admin to restore/promote an already-registered
+-- auth.users account (e.g., orphaned after manual profiles deletion) to Admin.
+create or replace function public.promote_existing_auth_user_to_admin(
+  p_email text,
+  p_full_name text
+)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  target_uid uuid;
+  clean_email text := lower(trim(coalesce(p_email, '')));
+  result_row public.profiles;
+begin
+  if not public.is_admin() then
+    raise exception 'Only Admin / Registrar accounts can promote or create Admin accounts.';
+  end if;
+
+  select id into target_uid
+  from auth.users
+  where lower(email) = clean_email
+  limit 1;
+
+  if target_uid is null then
+    raise exception 'No Auth user found for %.', clean_email;
+  end if;
+
+  insert into public.profiles (
+    id,
+    email,
+    full_name,
+    role,
+    approval_status,
+    assigned_courses,
+    department
+  )
+  values (
+    target_uid,
+    clean_email,
+    coalesce(nullif(trim(p_full_name), ''), split_part(clean_email, '@', 1)),
+    'admin',
+    'approved',
+    '{}'::text[],
+    'Registrar & Admin'
+  )
+  on conflict (id) do update set
+    full_name = excluded.full_name,
+    role = 'admin',
+    approval_status = 'approved',
+    department = 'Registrar & Admin'
+  returning * into result_row;
+
+  return result_row;
+end;
+$$;
+
+grant execute on function public.promote_existing_auth_user_to_admin(text, text) to authenticated;
+
 -- STUDENTS POLICIES
 -- Admins can view/manage all students.
 -- Approved instructors can view only students in their assigned_courses.

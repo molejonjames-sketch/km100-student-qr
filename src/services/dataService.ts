@@ -124,7 +124,10 @@ export async function getCurrentUserProfile(): Promise<UserProfile | null> {
     if (!localUser) return null;
     const snap = await loadLocalSnapshot();
     const latest = snap.profiles.find((p) => p.id === localUser.id);
-    if (!latest) return normalizeProfile(localUser);
+    if (!latest) {
+      saveDemoUser(null);
+      return null;
+    }
     const { password: _pw, ...clean } = latest;
     saveDemoUser(clean);
     return normalizeProfile(clean);
@@ -141,21 +144,10 @@ export async function getCurrentUserProfile(): Promise<UserProfile | null> {
     .maybeSingle();
 
   if (error || !profile) {
-    const metaRole = authUser.user_metadata?.role === 'admin' ? 'admin' : 'instructor';
-    const metaCourses = Array.isArray(authUser.user_metadata?.assigned_courses)
-      ? (authUser.user_metadata.assigned_courses as ProgramCode[])
-      : [];
-    return {
-      id: authUser.id,
-      email: authUser.email ?? '',
-      full_name:
-        (authUser.user_metadata?.full_name as string | undefined) ||
-        authUser.email?.split('@')[0] ||
-        'Staff User',
-      role: metaRole,
-      approval_status: metaRole === 'admin' ? 'approved' : 'pending',
-      assigned_courses: metaCourses,
-    };
+    // Account was deleted from public.profiles (or has no active staff profile).
+    // Sign out the orphaned Auth session instead of fabricating a pending profile.
+    await supabase.auth.signOut().catch(() => undefined);
+    return null;
   }
 
   return normalizeProfile(profile as Partial<UserProfile>);
@@ -194,7 +186,9 @@ export async function signInWithPassword(
 
   const profile = await getCurrentUserProfile();
   if (!profile) {
-    throw new Error('Authenticated user profile not found in public.profiles.');
+    throw new Error(
+      'This account has been deleted or has no active staff profile. Please sign in with an active account.'
+    );
   }
   return profile;
 }
@@ -472,7 +466,27 @@ export async function createAdminAccountByAdmin(
     },
   });
 
-  if (signUpErr) throw new Error(signUpErr.message);
+  if (signUpErr) {
+    if (/already registered|already exists/i.test(signUpErr.message)) {
+      const { data: promoted, error: promoteErr } = await supabase.rpc(
+        'promote_existing_auth_user_to_admin',
+        {
+          p_email: cleanEmail,
+          p_full_name: fullName,
+        }
+      );
+      if (!promoteErr && promoted) {
+        return {
+          profile: normalizeProfile(promoted as Partial<UserProfile>),
+          requiresEmailConfirmation: false,
+        };
+      }
+      throw new Error(
+        `This email (${cleanEmail}) already exists in Supabase Authentication → Users (even if deleted from profiles). Delete it from Authentication → Users in Supabase, or run the updated supabase/schema.sql to restore/promote it automatically.`
+      );
+    }
+    throw new Error(signUpErr.message);
+  }
   if (!signUpData.user) {
     throw new Error('Unable to create Supabase Auth user for this Admin account.');
   }
@@ -742,6 +756,52 @@ export async function deleteInstructorAccount(
       .eq('role', 'instructor');
     if (delErr) throw new Error(delErr.message);
     return;
+  }
+
+  throw new Error(rpcError.message);
+}
+
+export async function deleteAdminAccount(
+  targetId: string,
+  actor: UserProfile
+): Promise<void> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only the Primary (first) Admin account can delete Admin accounts.');
+  }
+  if (targetId === actor.id) {
+    throw new Error('You cannot delete your own currently signed-in Admin account.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const admins = snap.profiles
+      .filter((p) => p.role === 'admin' && p.approval_status === 'approved')
+      .sort((a, b) => {
+        const cmp = (a.created_at ?? '').localeCompare(b.created_at ?? '');
+        return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
+      });
+    const primaryAdmin = admins[0];
+    if (!primaryAdmin || primaryAdmin.id !== actor.id) {
+      throw new Error('Only the Primary (first) Admin account can delete other Admin accounts.');
+    }
+    await saveLocalSnapshot({
+      ...snap,
+      profiles: snap.profiles.filter((p) => p.id !== targetId),
+    });
+    return;
+  }
+
+  const { error: rpcError } = await supabase.rpc('delete_admin_account', {
+    target_user_id: targetId,
+  });
+
+  if (!rpcError) return;
+
+  if (rpcError.code === 'PGRST202' || rpcError.message.includes('delete_admin_account')) {
+    throw new Error(
+      'Run the updated supabase/schema.sql in Supabase SQL Editor to enable Primary Admin deletion.'
+    );
   }
 
   throw new Error(rpcError.message);

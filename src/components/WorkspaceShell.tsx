@@ -21,6 +21,7 @@ import {
   createAdminAccountByAdmin,
   createClassSession,
   createStudent,
+  deleteAdminAccount,
   deleteClassSession,
   deleteInstructorAccount,
   deleteStudentCascade,
@@ -291,6 +292,12 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     });
   };
 
+  const handleDeleteAdmin = async (admin: UserProfile) => {
+    await runAction(async () => {
+      await deleteAdminAccount(admin.id, user);
+    });
+  };
+
   const handleCreateAdmin = async (
     payload: AdminAccountPayload
   ): Promise<AdminCreationResult> => {
@@ -551,9 +558,11 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
 
               {activeTab === 'approvals' && isAdmin && (
                 <InstructorApprovalsView
+                  currentUser={user}
                   profiles={data.profiles}
                   onUpdateInstructor={handleUpdateInstructor}
                   onDeleteInstructor={handleDeleteInstructor}
+                  onDeleteAdmin={handleDeleteAdmin}
                   onCreateAdmin={handleCreateAdmin}
                 />
               )}

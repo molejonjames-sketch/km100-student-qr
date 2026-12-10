@@ -24,6 +24,7 @@ import { formatManilaDateTime } from '../utils/time';
 import { ModalDialog } from './ModalDialog';
 
 interface InstructorApprovalsViewProps {
+  currentUser: UserProfile;
   profiles: UserProfile[];
   onUpdateInstructor: (params: {
     targetId: string;
@@ -31,15 +32,18 @@ interface InstructorApprovalsViewProps {
     assigned_courses?: ProgramCode[];
   }) => Promise<void>;
   onDeleteInstructor: (instructor: UserProfile) => Promise<void>;
+  onDeleteAdmin: (admin: UserProfile) => Promise<void>;
   onCreateAdmin: (payload: AdminAccountPayload) => Promise<AdminCreationResult>;
 }
 
 type StaffFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'admin';
 
 export function InstructorApprovalsView({
+  currentUser,
   profiles,
   onUpdateInstructor,
   onDeleteInstructor,
+  onDeleteAdmin,
   onCreateAdmin,
 }: InstructorApprovalsViewProps) {
   const [statusFilter, setStatusFilter] = useState<StaffFilter>('all');
@@ -69,6 +73,18 @@ export function InstructorApprovalsView({
     () => profiles.filter((p) => p.role === 'admin').length,
     [profiles]
   );
+
+  const primaryAdminId = useMemo(() => {
+    const approvedAdmins = profiles
+      .filter((p) => p.role === 'admin' && p.approval_status === 'approved')
+      .sort((a, b) => {
+        const cmp = (a.created_at ?? '').localeCompare(b.created_at ?? '');
+        return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
+      });
+    return approvedAdmins[0]?.id ?? null;
+  }, [profiles]);
+
+  const isPrimaryAdmin = Boolean(primaryAdminId && currentUser.id === primaryAdminId);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -130,7 +146,11 @@ export function InstructorApprovalsView({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await onDeleteInstructor(deleteTarget);
+      if (deleteTarget.role === 'admin') {
+        await onDeleteAdmin(deleteTarget);
+      } else {
+        await onDeleteInstructor(deleteTarget);
+      }
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -325,7 +345,7 @@ export function InstructorApprovalsView({
                                   : 'border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] text-[var(--km-text-muted)]'
                               }`}
                             >
-                              {account.role}
+                              {account.id === primaryAdminId ? 'PRIMARY ADMIN' : account.role}
                             </span>
                           </div>
                           <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)] mt-0.5">
@@ -377,9 +397,29 @@ export function InstructorApprovalsView({
 
                         <td className="px-4 py-3 whitespace-nowrap">
                           {isAdminAccount ? (
-                            <div className="text-right text-[11px] text-[var(--km-text-muted)]">
-                              System Admin
-                            </div>
+                            account.id === primaryAdminId ? (
+                              <div className="text-right text-[11px] font-semibold text-[var(--km-primary)]">
+                                Primary Admin
+                              </div>
+                            ) : isPrimaryAdmin ? (
+                              <div className="flex items-center justify-end">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => setDeleteTarget(account)}
+                                  aria-label={`Delete Admin ${account.full_name}`}
+                                  title="Delete Admin Account (Primary Admin only)"
+                                  className="inline-flex h-8 items-center gap-1 rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <span>Delete Admin</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="text-right text-[11px] text-[var(--km-text-muted)]">
+                                System Admin
+                              </div>
+                            )
                           ) : (
                             <div className="flex items-center justify-end gap-1.5">
                               {account.approval_status !== 'approved' && (
@@ -626,21 +666,29 @@ export function InstructorApprovalsView({
 
       {deleteTarget && (
         <ModalDialog
-          ariaLabel="Confirm Delete Instructor Account"
+          ariaLabel={
+            deleteTarget.role === 'admin'
+              ? 'Confirm Delete Admin Account'
+              : 'Confirm Delete Instructor Account'
+          }
           onClose={() => setDeleteTarget(null)}
           disabled={deleting}
           className="p-5"
         >
           <h3 className="text-base font-bold text-[var(--km-text)]">
-            Delete Instructor Account?
+            {deleteTarget.role === 'admin'
+              ? 'Delete Admin Account?'
+              : 'Delete Instructor Account?'}
           </h3>
           <p className="mt-2 text-xs text-[var(--km-text-muted)] leading-relaxed">
             You are about to permanently delete{' '}
             <span className="font-bold text-[var(--km-text)]">
               {deleteTarget.full_name} ({deleteTarget.email})
             </span>
-            . Their login access and instructor profile will be removed, while historical class
-            session logs are preserved.
+            .{' '}
+            {deleteTarget.role === 'admin'
+              ? 'Their login access and Admin profile will be permanently removed from authentication and staff records.'
+              : 'Their login access and instructor profile will be removed, while historical class session logs are preserved.'}
           </p>
           <div className="mt-5 flex items-center justify-end gap-2">
             <button
