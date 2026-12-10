@@ -24,7 +24,11 @@ import {
   saveLocalSnapshot,
   saveRemovedBatches,
 } from './localStore';
-import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
+import {
+  createEphemeralSupabaseClient,
+  getSupabaseClient,
+  isSupabaseConfigured,
+} from './supabaseClient';
 
 export interface AppDataBundle {
   students: Student[];
@@ -42,6 +46,17 @@ export interface InstructorRequestPayload {
 }
 
 export interface InstructorRequestResult {
+  profile: UserProfile | null;
+  requiresEmailConfirmation: boolean;
+}
+
+export interface AdminAccountPayload {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+export interface AdminCreationResult {
   profile: UserProfile | null;
   requiresEmailConfirmation: boolean;
 }
@@ -279,6 +294,213 @@ export async function signOutUser(): Promise<void> {
     return;
   }
   await supabase.auth.signOut();
+}
+
+export async function checkHasApprovedAdmin(): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    return snap.profiles.some(
+      (p) => p.role === 'admin' && p.approval_status === 'approved'
+    );
+  }
+
+  const { data, error } = await supabase.rpc('has_approved_admin');
+  if (error) {
+    // Safe fallback if RPC hasn't been deployed yet: assume an admin exists
+    return true;
+  }
+  return Boolean(data);
+}
+
+export async function createInitialAdminAccount(
+  payload: AdminAccountPayload
+): Promise<AdminCreationResult> {
+  const fullName = payload.fullName.trim();
+  const cleanEmail = payload.email.trim().toLowerCase();
+  const password = payload.password;
+
+  if (!fullName) throw new Error('Full name is required.');
+  if (!cleanEmail) throw new Error('Email address is required.');
+  if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+
+  const alreadyHasAdmin = await checkHasApprovedAdmin();
+  if (alreadyHasAdmin) {
+    throw new Error(
+      'An approved Admin account already exists. Please sign in or ask an Admin to create your account.'
+    );
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const exists = snap.profiles.some((p) => p.email.toLowerCase() === cleanEmail);
+    if (exists) {
+      throw new Error('An account with this email already exists.');
+    }
+    const nowIso = new Date().toISOString();
+    const newAdmin: DemoAccount = {
+      id: makeUuid(),
+      email: cleanEmail,
+      password,
+      full_name: fullName,
+      role: 'admin',
+      approval_status: 'approved',
+      assigned_courses: [],
+      department: 'Registrar & Admin',
+      created_at: nowIso,
+    };
+    await saveLocalSnapshot({
+      ...snap,
+      profiles: [newAdmin, ...snap.profiles],
+    });
+    const { password: _pw, ...profile } = newAdmin;
+    const normalized = normalizeProfile(profile);
+    saveDemoUser(normalized);
+    return { profile: normalized, requiresEmailConfirmation: false };
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email: cleanEmail,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        role: 'admin',
+        approval_status: 'approved',
+      },
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data.user) throw new Error('Unable to create initial admin account.');
+
+  if (!data.session) {
+    return { profile: null, requiresEmailConfirmation: true };
+  }
+
+  const { data: rpcProfile, error: rpcErr } = await supabase.rpc('create_initial_admin', {
+    p_full_name: fullName,
+    p_email: cleanEmail,
+  });
+
+  if (!rpcErr && rpcProfile) {
+    return {
+      profile: normalizeProfile(rpcProfile as Partial<UserProfile>),
+      requiresEmailConfirmation: false,
+    };
+  }
+
+  // Fallback if RPC isn't installed yet (RLS policy still enforces first-admin guard)
+  const { error: upsertErr } = await supabase.from('profiles').upsert(
+    {
+      id: data.user.id,
+      email: cleanEmail,
+      full_name: fullName,
+      role: 'admin',
+      approval_status: 'approved',
+      assigned_courses: [],
+      department: 'Registrar & Admin',
+    },
+    { onConflict: 'id' }
+  );
+  if (upsertErr) throw new Error(upsertErr.message);
+
+  const profile = await getCurrentUserProfile();
+  return { profile, requiresEmailConfirmation: false };
+}
+
+export async function createAdminAccountByAdmin(
+  payload: AdminAccountPayload,
+  actor: UserProfile
+): Promise<AdminCreationResult> {
+  if (actor.role !== 'admin') {
+    throw new Error('Only Admin / Registrar accounts can create Admin accounts.');
+  }
+
+  const fullName = payload.fullName.trim();
+  const cleanEmail = payload.email.trim().toLowerCase();
+  const password = payload.password;
+
+  if (!fullName) throw new Error('Full name is required.');
+  if (!cleanEmail) throw new Error('Email address is required.');
+  if (password.length < 6) {
+    throw new Error('Temporary password must be at least 6 characters.');
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const exists = snap.profiles.some((p) => p.email.toLowerCase() === cleanEmail);
+    if (exists) {
+      throw new Error('An account with this email already exists.');
+    }
+    const nowIso = new Date().toISOString();
+    const newAdmin: DemoAccount = {
+      id: makeUuid(),
+      email: cleanEmail,
+      password,
+      full_name: fullName,
+      role: 'admin',
+      approval_status: 'approved',
+      assigned_courses: [],
+      department: 'Registrar & Admin',
+      created_at: nowIso,
+    };
+    await saveLocalSnapshot({
+      ...snap,
+      profiles: [newAdmin, ...snap.profiles],
+    });
+    const { password: _pw, ...profile } = newAdmin;
+    return { profile: normalizeProfile(profile), requiresEmailConfirmation: false };
+  }
+
+  const ephemeral = createEphemeralSupabaseClient();
+  if (!ephemeral) {
+    throw new Error('Supabase client is not configured.');
+  }
+
+  const { data: signUpData, error: signUpErr } = await ephemeral.auth.signUp({
+    email: cleanEmail,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        role: 'admin',
+        approval_status: 'approved',
+      },
+    },
+  });
+
+  if (signUpErr) throw new Error(signUpErr.message);
+  if (!signUpData.user) {
+    throw new Error('Unable to create Supabase Auth user for this Admin account.');
+  }
+
+  // Upsert profile using the currently signed-in Admin's client so RLS allows role='admin'
+  const { data: upserted, error: upsertErr } = await supabase
+    .from('profiles')
+    .upsert(
+      {
+        id: signUpData.user.id,
+        email: cleanEmail,
+        full_name: fullName,
+        role: 'admin',
+        approval_status: 'approved',
+        assigned_courses: [],
+        department: 'Registrar & Admin',
+      },
+      { onConflict: 'id' }
+    )
+    .select('*')
+    .single();
+
+  if (upsertErr) throw new Error(upsertErr.message);
+
+  return {
+    profile: normalizeProfile(upserted as Partial<UserProfile>),
+    requiresEmailConfirmation: !signUpData.session,
+  };
 }
 
 export async function sendPasswordResetEmail(email: string): Promise<void> {

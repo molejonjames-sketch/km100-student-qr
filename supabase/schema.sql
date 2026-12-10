@@ -170,8 +170,25 @@ create trigger trg_session_attendance_updated_at
   before update on public.session_attendance
   for each row execute function public.handle_updated_at();
 
+create or replace function public.has_approved_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where role = 'admin'
+      and approval_status = 'approved'
+  );
+$$;
+
+grant execute on function public.has_approved_admin() to anon, authenticated;
+
 -- ----------------------------------------------------------------------------
--- AUTO-CREATE PROFILE ON AUTH SIGNUP (Optional Trigger)
+-- AUTO-CREATE PROFILE ON AUTH SIGNUP (Bootstrap-Safe Trigger)
 -- ----------------------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger
@@ -182,9 +199,12 @@ as $$
 declare
   requested_role text;
   requested_courses text[];
+  allow_initial_admin boolean;
 begin
+  allow_initial_admin := not public.has_approved_admin();
+
   requested_role := case
-    when (new.raw_user_meta_data ->> 'role') = 'admin' then 'admin'
+    when (new.raw_user_meta_data ->> 'role') = 'admin' and allow_initial_admin then 'admin'
     else 'instructor'
   end;
 
@@ -306,7 +326,67 @@ create policy "profiles_insert_pending_or_admin"
   with check (
     public.is_admin()
     or (id = auth.uid() and role = 'instructor' and approval_status = 'pending')
+    or (
+      id = auth.uid()
+      and role = 'admin'
+      and approval_status = 'approved'
+      and not public.has_approved_admin()
+    )
   );
+
+-- Safe bootstrap RPC: allows the very first authenticated user to claim the
+-- initial approved admin role ONLY when no approved admin exists yet.
+create or replace function public.create_initial_admin(
+  p_full_name text,
+  p_email text default null
+)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  caller_id uuid := auth.uid();
+  result_row public.profiles;
+begin
+  if caller_id is null then
+    raise exception 'Authentication required to bootstrap initial admin.';
+  end if;
+
+  if public.has_approved_admin() then
+    raise exception 'An approved Admin account already exists. Ask an existing Admin to create additional Admin accounts.';
+  end if;
+
+  insert into public.profiles (
+    id,
+    email,
+    full_name,
+    role,
+    approval_status,
+    assigned_courses,
+    department
+  )
+  values (
+    caller_id,
+    coalesce(nullif(trim(p_email), ''), (select email from auth.users where id = caller_id), ''),
+    coalesce(nullif(trim(p_full_name), ''), 'KM100 Registrar / Admin'),
+    'admin',
+    'approved',
+    '{}'::text[],
+    'Registrar & Admin'
+  )
+  on conflict (id) do update set
+    full_name = excluded.full_name,
+    role = 'admin',
+    approval_status = 'approved',
+    department = 'Registrar & Admin'
+  returning * into result_row;
+
+  return result_row;
+end;
+$$;
+
+grant execute on function public.create_initial_admin(text, text) to authenticated;
 
 drop policy if exists "profiles_admin_delete" on public.profiles;
 create policy "profiles_admin_delete"

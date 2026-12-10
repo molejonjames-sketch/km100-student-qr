@@ -1,15 +1,24 @@
-import { Fragment, useMemo, useState } from 'react';
+import React, { Fragment, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
   Pencil,
   Search,
+  ShieldCheck,
   Trash2,
+  User,
   UserCheck,
+  UserPlus,
   X,
   XCircle,
 } from 'lucide-react';
 import { DIPLOMA_PROGRAMS, PROGRAM_MAP } from '../constants/programs';
+import type { AdminAccountPayload, AdminCreationResult } from '../services/dataService';
 import type { ApprovalStatus, ProgramCode, UserProfile } from '../types';
 import { formatManilaDateTime } from '../utils/time';
 import { ModalDialog } from './ModalDialog';
@@ -22,56 +31,79 @@ interface InstructorApprovalsViewProps {
     assigned_courses?: ProgramCode[];
   }) => Promise<void>;
   onDeleteInstructor: (instructor: UserProfile) => Promise<void>;
+  onCreateAdmin: (payload: AdminAccountPayload) => Promise<AdminCreationResult>;
 }
+
+type StaffFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'admin';
 
 export function InstructorApprovalsView({
   profiles,
   onUpdateInstructor,
   onDeleteInstructor,
+  onCreateAdmin,
 }: InstructorApprovalsViewProps) {
-  const [statusFilter, setStatusFilter] = useState<'all' | ApprovalStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<StaffFilter>('all');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingCoursesId, setEditingCoursesId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserProfile | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const instructors = useMemo(
-    () => profiles.filter((p) => p.role === 'instructor'),
+  // Create Admin Modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [adminFullName, setAdminFullName] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
+
+  const pendingCount = useMemo(
+    () =>
+      profiles.filter((p) => p.role === 'instructor' && p.approval_status === 'pending').length,
     [profiles]
   );
 
-  const pendingCount = useMemo(
-    () => instructors.filter((p) => p.approval_status === 'pending').length,
-    [instructors]
+  const adminCount = useMemo(
+    () => profiles.filter((p) => p.role === 'admin').length,
+    [profiles]
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return instructors
+    return profiles
       .filter((p) => {
-        if (statusFilter !== 'all' && p.approval_status !== statusFilter) return false;
+        if (statusFilter === 'admin' && p.role !== 'admin') return false;
+        if (
+          statusFilter !== 'all' &&
+          statusFilter !== 'admin' &&
+          (p.role !== 'instructor' || p.approval_status !== statusFilter)
+        ) {
+          return false;
+        }
         if (q) {
           const match =
             p.full_name.toLowerCase().includes(q) ||
             p.email.toLowerCase().includes(q) ||
+            p.role.toLowerCase().includes(q) ||
             p.assigned_courses.some((c) => c.toLowerCase().includes(q));
           if (!match) return false;
         }
         return true;
       })
       .sort((a, b) => {
-        const order: Record<ApprovalStatus, number> = {
-          pending: 0,
-          approved: 1,
-          rejected: 2,
+        // Pending instructors first, then admins, then approved/rejected instructors
+        const rank = (p: UserProfile) => {
+          if (p.role === 'instructor' && p.approval_status === 'pending') return 0;
+          if (p.role === 'admin') return 1;
+          if (p.approval_status === 'approved') return 2;
+          return 3;
         };
-        if (order[a.approval_status] !== order[b.approval_status]) {
-          return order[a.approval_status] - order[b.approval_status];
-        }
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
         return (b.created_at ?? '').localeCompare(a.created_at ?? '');
       });
-  }, [instructors, statusFilter, search]);
+  }, [profiles, statusFilter, search]);
 
   const handleStatusChange = async (targetId: string, approval_status: ApprovalStatus) => {
     setBusyId(targetId);
@@ -105,13 +137,62 @@ export function InstructorApprovalsView({
     }
   };
 
+  const openCreateModal = () => {
+    setAdminFullName('');
+    setAdminEmail('');
+    setAdminPassword('');
+    setShowAdminPassword(false);
+    setCreateError(null);
+    setCreateOpen(true);
+  };
+
+  const handleCreateAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+
+    if (!adminFullName.trim()) {
+      setCreateError('Full name is required.');
+      return;
+    }
+    if (!adminEmail.trim()) {
+      setCreateError('Email address is required.');
+      return;
+    }
+    if (adminPassword.length < 6) {
+      setCreateError('Temporary password must be at least 6 characters.');
+      return;
+    }
+
+    setCreatingAdmin(true);
+    try {
+      const res = await onCreateAdmin({
+        fullName: adminFullName.trim(),
+        email: adminEmail.trim(),
+        password: adminPassword,
+      });
+      setCreateOpen(false);
+      if (statusFilter !== 'all' && statusFilter !== 'admin') {
+        setStatusFilter('all');
+      }
+      setSuccessNotice(
+        res.requiresEmailConfirmation
+          ? `Admin account created for ${adminFullName.trim()} (${adminEmail.trim()}). A confirmation email has been sent before they can sign in.`
+          : `Admin account created for ${adminFullName.trim()} (${adminEmail.trim()}). They can now sign in with their temporary password.`
+      );
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Unable to create Admin account.');
+    } finally {
+      setCreatingAdmin(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
-              Instructor Approvals &amp; Course Assignments
+              Staff Accounts &amp; Instructor Approvals
             </h2>
             {pendingCount > 0 && (
               <span className="rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 font-mono-tabular text-[11px] font-bold">
@@ -120,20 +201,49 @@ export function InstructorApprovalsView({
             )}
           </div>
           <p className="text-xs text-[var(--km-text-muted)]">
-            Review instructor account requests, approve or reject access, and adjust assigned diploma programs.
+            Approve instructor requests, manage assigned diploma programs, or create new Registrar / Admin accounts.
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer self-start sm:self-auto shrink-0"
+        >
+          <UserPlus className="h-4 w-4" />
+          <span>Create Admin Account</span>
+        </button>
       </div>
+
+      {successNotice && (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300"
+        >
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{successNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessNotice(null)}
+            className="font-semibold underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-0.5 self-start">
           {(
             [
-              ['all', `All (${instructors.length})`],
+              ['all', `All Staff (${profiles.length})`],
               ['pending', `Pending (${pendingCount})`],
-              ['approved', 'Approved'],
+              ['approved', 'Approved Instructors'],
               ['rejected', 'Rejected'],
+              ['admin', `Admins (${adminCount})`],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -155,24 +265,24 @@ export function InstructorApprovalsView({
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--km-text-muted)]" />
           <input
             type="text"
-            aria-label="Search instructor or program"
+            aria-label="Search staff account or program"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search instructor or program…"
+            placeholder="Search name, email, or program…"
             className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-1.5 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Approval Queue Table */}
+      {/* Staff & Approval Queue Table */}
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-10 text-center">
           <UserCheck className="mx-auto h-7 w-7 text-[var(--km-text-muted)]" />
           <p className="mt-2 text-sm font-semibold text-[var(--km-text)]">
-            No instructor accounts match this filter
+            No staff accounts match this filter
           </p>
           <p className="mt-1 text-xs text-[var(--km-text-muted)]">
-            New requests submitted from the login screen will appear here for review.
+            New instructor requests or created Admin accounts will appear here.
           </p>
         </div>
       ) : (
@@ -181,143 +291,176 @@ export function InstructorApprovalsView({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--km-border)] bg-[var(--km-surface-muted)] text-[11px] font-semibold uppercase tracking-wide text-[var(--km-text-muted)]">
-                  <th className="px-4 py-2.5">Applicant</th>
-                  <th className="px-3 py-2.5">Diploma Courses</th>
-                  <th className="px-3 py-2.5">Requested</th>
+                  <th className="px-4 py-2.5">Staff Member</th>
+                  <th className="px-3 py-2.5">Scope / Courses</th>
+                  <th className="px-3 py-2.5">Created</th>
                   <th className="px-3 py-2.5">Status</th>
                   <th className="px-4 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--km-border)]">
-                {filtered.map((inst) => {
-                  const isBusy = busyId === inst.id;
-                  const isEditingCourses = editingCoursesId === inst.id;
+                {filtered.map((account) => {
+                  const isBusy = busyId === account.id;
+                  const isAdminAccount = account.role === 'admin';
+                  const isEditingCourses = editingCoursesId === account.id;
                   const statusBadge =
-                    inst.approval_status === 'approved'
+                    account.approval_status === 'approved'
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : inst.approval_status === 'rejected'
+                      : account.approval_status === 'rejected'
                       ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
 
                   return (
-                    <Fragment key={inst.id}>
+                    <Fragment key={account.id}>
                       <tr className="hover:bg-[var(--km-surface-muted)]/50 transition-colors">
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-[var(--km-text)]">{inst.full_name}</p>
-                          <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
-                            {inst.email}
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-[var(--km-text)]">
+                              {account.full_name}
+                            </p>
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold uppercase ${
+                                isAdminAccount
+                                  ? 'border-orange-200 bg-orange-50 text-[var(--km-primary)] dark:border-orange-900/60 dark:bg-orange-950/50 dark:text-orange-300'
+                                  : 'border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] text-[var(--km-text-muted)]'
+                              }`}
+                            >
+                              {account.role}
+                            </span>
+                          </div>
+                          <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)] mt-0.5">
+                            {account.email}
                           </p>
                         </td>
 
                         <td className="px-3 py-3">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {inst.assigned_courses.length > 0 ? (
-                              inst.assigned_courses.map((code) => (
-                                <span
-                                  key={code}
-                                  title={PROGRAM_MAP[code]?.name}
-                                  className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]"
-                                >
-                                  {code}
+                          {isAdminAccount ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--km-text-muted)]">
+                              <ShieldCheck className="h-3.5 w-3.5 text-[var(--km-primary)]" />
+                              Full Registrar &amp; Admin Access
+                            </span>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {account.assigned_courses.length > 0 ? (
+                                account.assigned_courses.map((code) => (
+                                  <span
+                                    key={code}
+                                    title={PROGRAM_MAP[code]?.name}
+                                    className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]"
+                                  >
+                                    {code}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-[11px] text-[var(--km-text-muted)]">
+                                  None
                                 </span>
-                              ))
-                            ) : (
-                              <span className="text-[11px] text-[var(--km-text-muted)]">None</span>
-                            )}
-                          </div>
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-3 py-3 whitespace-nowrap font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
-                          {formatManilaDateTime(inst.created_at)}
+                          {formatManilaDateTime(account.created_at)}
                         </td>
 
                         <td className="px-3 py-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${statusBadge}`}
                           >
-                            {inst.approval_status === 'pending' && <Clock className="h-3 w-3" />}
-                            {inst.approval_status}
+                            {account.approval_status === 'pending' && (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            {account.approval_status}
                           </span>
                         </td>
 
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {inst.approval_status !== 'approved' && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleStatusChange(inst.id, 'approved')}
-                                className="inline-flex h-8 items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-2.5 text-[11px] font-semibold text-white cursor-pointer"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>Approve</span>
-                              </button>
-                            )}
-
-                            {inst.approval_status !== 'rejected' && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleStatusChange(inst.id, 'rejected')}
-                                className="inline-flex h-8 items-center gap-1 rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 px-2.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                <span>
-                                  {inst.approval_status === 'approved' ? 'Deactivate' : 'Reject'}
-                                </span>
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() =>
-                                setEditingCoursesId(isEditingCourses ? null : inst.id)
-                              }
-                              className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-[11px] font-semibold cursor-pointer ${
-                                isEditingCourses
-                                  ? 'border-[var(--km-primary)] bg-orange-50 dark:bg-orange-950/40 text-[var(--km-primary)]'
-                                  : 'border-[var(--km-border-strong)] bg-[var(--km-surface)] text-[var(--km-text)] hover:bg-[var(--km-surface-muted)]'
-                              }`}
-                            >
-                              {isEditingCourses ? (
-                                <X className="h-3.5 w-3.5" />
-                              ) : (
-                                <Pencil className="h-3.5 w-3.5" />
+                          {isAdminAccount ? (
+                            <div className="text-right text-[11px] text-[var(--km-text-muted)]">
+                              System Admin
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-end gap-1.5">
+                              {account.approval_status !== 'approved' && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void handleStatusChange(account.id, 'approved')}
+                                  className="inline-flex h-8 items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-2.5 text-[11px] font-semibold text-white cursor-pointer"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <span>Approve</span>
+                                </button>
                               )}
-                              <span>{isEditingCourses ? 'Done' : 'Edit Courses'}</span>
-                            </button>
 
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => setDeleteTarget(inst)}
-                              aria-label={`Delete ${inst.full_name}`}
-                              title="Delete Instructor Account"
-                              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                              {account.approval_status !== 'rejected' && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void handleStatusChange(account.id, 'rejected')}
+                                  className="inline-flex h-8 items-center gap-1 rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 px-2.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  <span>
+                                    {account.approval_status === 'approved'
+                                      ? 'Deactivate'
+                                      : 'Reject'}
+                                  </span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  setEditingCoursesId(isEditingCourses ? null : account.id)
+                                }
+                                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-[11px] font-semibold cursor-pointer ${
+                                  isEditingCourses
+                                    ? 'border-[var(--km-primary)] bg-orange-50 dark:bg-orange-950/40 text-[var(--km-primary)]'
+                                    : 'border-[var(--km-border-strong)] bg-[var(--km-surface)] text-[var(--km-text)] hover:bg-[var(--km-surface-muted)]'
+                                }`}
+                              >
+                                {isEditingCourses ? (
+                                  <X className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Pencil className="h-3.5 w-3.5" />
+                                )}
+                                <span>{isEditingCourses ? 'Done' : 'Edit Courses'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => setDeleteTarget(account)}
+                                aria-label={`Delete ${account.full_name}`}
+                                title="Delete Instructor Account"
+                                className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
 
-                      {isEditingCourses && (
+                      {!isAdminAccount && isEditingCourses && (
                         <tr className="bg-[var(--km-surface-muted)]/60">
                           <td colSpan={5} className="px-4 py-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold text-[var(--km-text-muted)]">
-                                Toggle assigned 3-year diploma courses for {inst.full_name}:
+                                Toggle assigned 3-year diploma courses for {account.full_name}:
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {DIPLOMA_PROGRAMS.map((prog) => {
-                                  const assigned = inst.assigned_courses.includes(prog.code);
+                                  const assigned = account.assigned_courses.includes(prog.code);
                                   return (
                                     <button
                                       key={prog.code}
                                       type="button"
                                       disabled={isBusy}
-                                      onClick={() => void handleToggleCourse(inst, prog.code)}
+                                      onClick={() => void handleToggleCourse(account, prog.code)}
                                       title={prog.name}
                                       className={`rounded-md border px-2.5 py-1 font-mono-tabular text-[11px] font-bold transition-colors cursor-pointer ${
                                         assigned
@@ -343,6 +486,144 @@ export function InstructorApprovalsView({
         </div>
       )}
 
+      {/* Create Admin Account Modal */}
+      {createOpen && (
+        <ModalDialog
+          ariaLabel="Create Admin Account"
+          onClose={() => setCreateOpen(false)}
+          disabled={creatingAdmin}
+          maxWidthClass="max-w-md"
+          className="overflow-hidden"
+        >
+          <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-4">
+            <div>
+              <h3 className="text-base font-bold text-[var(--km-text)]">
+                Create Admin Account
+              </h3>
+              <p className="text-xs text-[var(--km-text-muted)]">
+                Provision a new approved Registrar / Admin without signing out.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={creatingAdmin}
+              onClick={() => setCreateOpen(false)}
+              aria-label="Close modal"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--km-text-muted)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleCreateAdminSubmit} className="p-5 space-y-4">
+            {createError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{createError}</span>
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="admin-create-name"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5"
+              >
+                Full Name *
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  id="admin-create-name"
+                  type="text"
+                  required
+                  value={adminFullName}
+                  onChange={(e) => setAdminFullName(e.target.value)}
+                  placeholder="e.g., Maria Clara Santos"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-create-email"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5"
+              >
+                Staff Email *
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  id="admin-create-email"
+                  type="email"
+                  required
+                  autoComplete="off"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder="registrar@km100.edu.ph"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-create-password"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--km-text-muted)] mb-1.5"
+              >
+                Temporary Password *
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  id="admin-create-password"
+                  type={showAdminPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder="Min. 6 characters"
+                  className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-10 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAdminPassword((prev) => !prev)}
+                  aria-label={showAdminPassword ? 'Hide temporary password' : 'Show temporary password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
+                >
+                  {showAdminPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--km-text-muted)]">
+                The new Admin can change this anytime via Forgot Password on the Sign In screen.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--km-border)] pt-4">
+              <button
+                type="button"
+                disabled={creatingAdmin}
+                onClick={() => setCreateOpen(false)}
+                className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creatingAdmin}
+                className="rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              >
+                {creatingAdmin ? 'Creating…' : 'Create Admin Account'}
+              </button>
+            </div>
+          </form>
+        </ModalDialog>
+      )}
+
       {deleteTarget && (
         <ModalDialog
           ariaLabel="Confirm Delete Instructor Account"
@@ -350,35 +631,35 @@ export function InstructorApprovalsView({
           disabled={deleting}
           className="p-5"
         >
-            <h3 className="text-base font-bold text-[var(--km-text)]">
-              Delete Instructor Account?
-            </h3>
-            <p className="mt-2 text-xs text-[var(--km-text-muted)] leading-relaxed">
-              You are about to permanently delete{' '}
-              <span className="font-bold text-[var(--km-text)]">
-                {deleteTarget.full_name} ({deleteTarget.email})
-              </span>
-              . Their login access and instructor profile will be removed, while historical class
-              session logs are preserved.
-            </p>
-            <div className="mt-5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setDeleteTarget(null)}
-                className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => void handleConfirmDelete()}
-                className="rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
-              >
-                {deleting ? 'Deleting…' : 'Delete Account'}
-              </button>
-            </div>
+          <h3 className="text-base font-bold text-[var(--km-text)]">
+            Delete Instructor Account?
+          </h3>
+          <p className="mt-2 text-xs text-[var(--km-text-muted)] leading-relaxed">
+            You are about to permanently delete{' '}
+            <span className="font-bold text-[var(--km-text)]">
+              {deleteTarget.full_name} ({deleteTarget.email})
+            </span>
+            . Their login access and instructor profile will be removed, while historical class
+            session logs are preserved.
+          </p>
+          <div className="mt-5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+              className="rounded-lg border border-[var(--km-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+              className="rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              {deleting ? 'Deleting…' : 'Delete Account'}
+            </button>
+          </div>
         </ModalDialog>
       )}
     </div>

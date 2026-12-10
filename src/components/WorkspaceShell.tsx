@@ -18,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
   addBatchSection,
+  createAdminAccountByAdmin,
   createClassSession,
   createStudent,
   deleteClassSession,
@@ -33,6 +34,8 @@ import {
   updateInstructorProfile,
   updateStudent,
   upsertAttendanceRecord,
+  type AdminAccountPayload,
+  type AdminCreationResult,
   type AppDataBundle,
   type SessionPayload,
   type StudentPayload,
@@ -286,6 +289,14 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     await runAction(async () => {
       await deleteInstructorAccount(instructor.id, user);
     });
+  };
+
+  const handleCreateAdmin = async (
+    payload: AdminAccountPayload
+  ): Promise<AdminCreationResult> => {
+    const res = await createAdminAccountByAdmin(payload, user);
+    await loadData();
+    return res;
   };
 
   return (
@@ -543,6 +554,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                   profiles={data.profiles}
                   onUpdateInstructor={handleUpdateInstructor}
                   onDeleteInstructor={handleDeleteInstructor}
+                  onCreateAdmin={handleCreateAdmin}
                 />
               )}
 

@@ -1,11 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  checkHasApprovedAdmin,
+  createInitialAdminAccount,
   getCurrentUserProfile,
   requestInstructorAccount,
   sendPasswordResetEmail,
   signInWithPassword,
   signOutUser,
   updateUserPassword,
+  type AdminAccountPayload,
+  type AdminCreationResult,
   type InstructorRequestPayload,
   type InstructorRequestResult,
 } from '../services/dataService';
@@ -33,11 +37,13 @@ interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
   isDemoMode: boolean;
+  hasApprovedAdmin: boolean;
   isPasswordRecovery: boolean;
   authNotice: string | null;
   clearAuthNotice: () => void;
   signIn: (email: string, password: string) => Promise<UserProfile>;
   requestInstructor: (payload: InstructorRequestPayload) => Promise<InstructorRequestResult>;
+  bootstrapInitialAdmin: (payload: AdminAccountPayload) => Promise<AdminCreationResult>;
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   enterDemoRecovery: (email?: string) => void;
@@ -51,6 +57,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [hasApprovedAdmin, setHasApprovedAdmin] = useState<boolean>(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() =>
     detectRecoveryFromUrl()
   );
@@ -61,8 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     try {
-      const profile = await getCurrentUserProfile();
+      const [profile, adminExists] = await Promise.all([
+        getCurrentUserProfile(),
+        checkHasApprovedAdmin(),
+      ]);
       setUser(profile);
+      setHasApprovedAdmin(adminExists);
     } catch {
       setUser(null);
     } finally {
@@ -114,6 +125,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res;
   }, []);
 
+  const bootstrapInitialAdmin = useCallback(async (payload: AdminAccountPayload) => {
+    setAuthNotice(null);
+    const res = await createInitialAdminAccount(payload);
+    if (res.profile) {
+      setUser(res.profile);
+      setHasApprovedAdmin(true);
+    } else {
+      const adminExists = await checkHasApprovedAdmin();
+      setHasApprovedAdmin(adminExists);
+    }
+    return res;
+  }, []);
+
   const sendPasswordReset = useCallback(async (email: string) => {
     await sendPasswordResetEmail(email);
   }, []);
@@ -157,11 +181,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         isDemoMode: !isSupabaseConfigured,
+        hasApprovedAdmin,
         isPasswordRecovery,
         authNotice,
         clearAuthNotice,
         signIn,
         requestInstructor,
+        bootstrapInitialAdmin,
         sendPasswordReset,
         updatePassword,
         enterDemoRecovery,

@@ -29,3 +29,19 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   return client;
 }
+
+/**
+ * Creates a separate non-session-persisting Supabase client used when an
+ * authenticated Admin creates another staff/admin Auth account without
+ * disturbing the currently signed-in Admin's session.
+ */
+export function createEphemeralSupabaseClient(): SupabaseClient | null {
+  if (!isSupabaseConfigured) return null;
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
