@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Calendar,
   Clock,
   Download,
   FileSpreadsheet,
@@ -21,6 +22,7 @@ import {
 } from '../utils/export';
 import {
   formatManilaDateTime,
+  formatSessionDateLabel,
   formatTrainingHours,
   getManilaPeriodBounds,
 } from '../utils/time';
@@ -38,7 +40,9 @@ export function AttendanceLogsView({
   sessions,
   attendance,
 }: AttendanceLogsViewProps) {
-  const [range, setRange] = useState<TimeRangeFilter>('week');
+  const bounds = useMemo(() => getManilaPeriodBounds(), []);
+  const [range, setRange] = useState<TimeRangeFilter | 'date'>('today');
+  const [selectedDate, setSelectedDate] = useState<string>(bounds.today);
   const [programFilter, setProgramFilter] = useState<ProgramCode | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'hours' | 'history'>('hours');
@@ -50,7 +54,6 @@ export function AttendanceLogsView({
 
   const studentMap = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
   const sessionMap = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
-  const bounds = useMemo(() => getManilaPeriodBounds(), []);
 
   const filteredSummaries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -76,6 +79,7 @@ export function AttendanceLogsView({
         if (programFilter !== 'ALL' && sess.program_code !== programFilter) return false;
 
         if (range === 'today' && sess.session_date !== bounds.today) return false;
+        if (range === 'date' && sess.session_date !== selectedDate) return false;
         if (
           range === 'week' &&
           (sess.session_date < bounds.weekStart || sess.session_date > bounds.weekEnd)
@@ -94,18 +98,27 @@ export function AttendanceLogsView({
         return true;
       })
       .sort((a, b) => (b.scanned_at ?? b.updated_at).localeCompare(a.scanned_at ?? a.updated_at));
-  }, [attendance, studentMap, sessionMap, programFilter, range, bounds, search]);
+  }, [attendance, studentMap, sessionMap, programFilter, range, selectedDate, bounds, search]);
 
   const totalRangeMinutes = useMemo(() => {
+    if (range === 'date') {
+      return filteredLogs.reduce((acc, rec) => acc + (rec.training_minutes || 0), 0);
+    }
     return filteredSummaries.reduce((acc, item) => {
       if (range === 'today') return acc + item.todayMinutes;
       if (range === 'week') return acc + item.weekMinutes;
       return acc + item.monthMinutes;
     }, 0);
-  }, [filteredSummaries, range]);
+  }, [filteredSummaries, filteredLogs, range]);
 
   const rangeLabel =
-    range === 'today' ? 'Today' : range === 'week' ? 'This Week' : 'This Month';
+    range === 'today'
+      ? 'Today'
+      : range === 'date'
+      ? formatSessionDateLabel(selectedDate)
+      : range === 'week'
+      ? 'This Week'
+      : 'This Month';
 
   return (
     <div className="space-y-4">
@@ -191,6 +204,26 @@ export function AttendanceLogsView({
                 {label}
               </button>
             ))}
+          </div>
+
+          <div className="relative">
+            <Calendar className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--km-text-muted)]" />
+            <input
+              type="date"
+              aria-label="Filter attendance by specific date"
+              value={selectedDate}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setSelectedDate(e.target.value);
+                setRange('date');
+                setTab('history');
+              }}
+              className={`rounded-lg border pl-8 pr-2.5 py-1.5 text-base sm:text-xs font-mono-tabular font-semibold transition-colors focus:border-[var(--km-primary)] focus:outline-none ${
+                range === 'date'
+                  ? 'border-[var(--km-primary)] bg-orange-50 dark:bg-orange-950/40 text-[var(--km-primary)] dark:text-orange-300'
+                  : 'border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 text-[var(--km-text)]'
+              }`}
+            />
           </div>
         </div>
 

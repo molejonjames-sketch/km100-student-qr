@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -35,6 +36,7 @@ import {
   evaluateScanStatus,
   formatManilaDateTime,
   formatManilaTime,
+  formatSessionDateLabel,
   getManilaDateString,
 } from '../utils/time';
 import { QrScannerPanel, type ScanFeedback } from './QrScannerPanel';
@@ -77,8 +79,25 @@ export function AttendanceWorkflowView({
   onFinalizeOrReopen,
   onDeleteSession,
 }: AttendanceWorkflowViewProps) {
-  const today = getManilaDateString();
+  const [today, setToday] = useState(() => getManilaDateString());
+  const [viewDate, setViewDate] = useState(() => getManilaDateString());
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
+
+  // Automatic daily rollover check (resets view to the new day at midnight Asia/Manila)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const current = getManilaDateString();
+      setToday((prevToday) => {
+        if (current !== prevToday) {
+          setViewDate((prevView) => (prevView === prevToday ? current : prevView));
+          setSessionDate((prevSessDate) => (prevSessDate === prevToday ? current : prevSessDate));
+          return current;
+        }
+        return prevToday;
+      });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Step 1 form state
   const availablePrograms = useMemo(() => {
@@ -107,11 +126,107 @@ export function AttendanceWorkflowView({
   const [lastFeedback, setLastFeedback] = useState<ScanFeedback | null>(null);
   const [remarkDrafts, setRemarkDrafts] = useState<Record<string, string>>({});
   const [finalizing, setFinalizing] = useState(false);
+  const [selectedClassKey, setSelectedClassKey] = useState<string>('');
+  const ensuringSessionRef = useRef<Map<string, Promise<ClassSession>>>(new Map());
 
-  const activeSession = useMemo(
-    () => sessions.find((s) => s.id === selectedSessionId) ?? sessions[0] ?? null,
-    [sessions, selectedSessionId]
+  const getClassKey = (s: Pick<ClassSession, 'program_code' | 'year_level' | 'batch_section' | 'subject_title'>) =>
+    `${s.program_code}::${s.year_level}::${s.batch_section}::${s.subject_title.trim().toLowerCase()}`;
+
+  // Persistent list of unique classes — stays available every day without needing to recreate
+  const classList = useMemo(() => {
+    const map = new Map<string, ClassSession & { key: string }>();
+    for (const s of sessions) {
+      const key = getClassKey(s);
+      if (!map.has(key)) {
+        map.set(key, { ...s, key });
+      }
+    }
+    return Array.from(map.values());
+  }, [sessions]);
+
+  const selectedClass = useMemo(
+    () => classList.find((c) => c.key === selectedClassKey) ?? classList[0] ?? null,
+    [classList, selectedClassKey]
   );
+
+  // Sync selectedClassKey if a specific session was chosen externally (e.g. from Dashboard)
+  useEffect(() => {
+    if (!selectedSessionId) return;
+    const matched = sessions.find((s) => s.id === selectedSessionId);
+    if (matched) {
+      const key = getClassKey(matched);
+      setSelectedClassKey((prev) => (prev ? prev : key));
+    }
+  }, [selectedSessionId, sessions]);
+
+  // Dates that have recorded attendance sessions for the currently selected class
+  const recordedDatesForClass = useMemo(() => {
+    if (!selectedClass) return [];
+    const unique = Array.from(
+      new Set(
+        sessions
+          .filter((s) => getClassKey(s) === selectedClass.key)
+          .map((s) => s.session_date)
+      )
+    ).sort((a, b) => b.localeCompare(a));
+    return unique.slice(0, 6);
+  }, [sessions, selectedClass]);
+
+  // Active session row for (selectedClass, viewDate) — null on a brand-new day until first scan/action
+  const activeSession = useMemo(() => {
+    if (!selectedClass) return null;
+    return (
+      sessions.find(
+        (s) => s.session_date === viewDate && getClassKey(s) === selectedClass.key
+      ) ?? null
+    );
+  }, [sessions, viewDate, selectedClass]);
+
+  const isLocked = activeSession?.status === 'finalized';
+
+  useEffect(() => {
+    if (activeSession && activeSession.id !== selectedSessionId) {
+      onSelectSession(activeSession.id);
+    }
+  }, [activeSession, selectedSessionId, onSelectSession]);
+
+  /**
+   * Auto-creates the daily class_sessions row for (selectedClass, viewDate)
+   * on the first QR scan, roll-call tap, or finalize action — deduplicated so
+   * rapid back-to-back scans never create duplicate sessions.
+   */
+  const ensureSessionForViewDate = async (): Promise<ClassSession | null> => {
+    if (activeSession) return activeSession;
+    if (!selectedClass) return null;
+
+    const inflightKey = `${selectedClass.key}::${viewDate}`;
+    const existingPromise = ensuringSessionRef.current.get(inflightKey);
+    if (existingPromise) return existingPromise;
+
+    const promise = onCreateSession({
+      session_date: viewDate,
+      program_code: selectedClass.program_code,
+      year_level: selectedClass.year_level,
+      batch_section: selectedClass.batch_section,
+      subject_title: selectedClass.subject_title,
+      start_time: selectedClass.start_time ?? null,
+      end_time: selectedClass.end_time ?? null,
+      grace_minutes: selectedClass.grace_minutes,
+      duration_minutes: selectedClass.duration_minutes,
+      instructor_id: user.id,
+      instructor_name: user.full_name,
+    })
+      .then((created) => {
+        onSelectSession(created.id);
+        return created;
+      })
+      .finally(() => {
+        ensuringSessionRef.current.delete(inflightKey);
+      });
+
+    ensuringSessionRef.current.set(inflightKey, promise);
+    return promise;
+  };
 
   const sessionAttendance = useMemo(() => {
     if (!activeSession) return [];
@@ -123,15 +238,15 @@ export function AttendanceWorkflowView({
     [sessionAttendance]
   );
 
-  // Roster = active students matching the session's Program + Year + Batch, plus anyone already recorded in this session
+  // Roster = active students matching the selected class's Program + Year + Batch, plus anyone recorded on viewDate
   const roster = useMemo(() => {
-    if (!activeSession) return [];
+    if (!selectedClass) return [];
     const cohortStudents = students.filter(
       (s) =>
         (s.status === 'Active' &&
-          s.program_code === activeSession.program_code &&
-          s.year_level === activeSession.year_level &&
-          s.batch_section === activeSession.batch_section) ||
+          s.program_code === selectedClass.program_code &&
+          s.year_level === selectedClass.year_level &&
+          s.batch_section === selectedClass.batch_section) ||
         attendanceByStudent.has(s.id)
     );
     return cohortStudents
@@ -140,7 +255,7 @@ export function AttendanceWorkflowView({
         student,
         record: attendanceByStudent.get(student.id),
       }));
-  }, [activeSession, students, attendanceByStudent]);
+  }, [selectedClass, students, attendanceByStudent]);
 
   const counters = useMemo(() => {
     let scanned = 0;
@@ -193,6 +308,8 @@ export function AttendanceWorkflowView({
         instructor_id: user.id,
         instructor_name: user.full_name,
       });
+      setSelectedClassKey(getClassKey(created));
+      setViewDate(created.session_date);
       onSelectSession(created.id);
       setSubjectTitle('');
       setShowNewSessionForm(false);
@@ -202,7 +319,7 @@ export function AttendanceWorkflowView({
   };
 
   const handleScanValue = async (rawValue: string, method: ScanMethod) => {
-    if (!activeSession) return;
+    if (!selectedClass || isLocked) return;
     const now = new Date();
     const nowLabel = formatManilaTime(now);
 
@@ -241,16 +358,16 @@ export function AttendanceWorkflowView({
     }
 
     const sameCohort =
-      student.program_code === activeSession.program_code &&
-      student.year_level === activeSession.year_level &&
-      student.batch_section === activeSession.batch_section;
+      student.program_code === selectedClass.program_code &&
+      student.year_level === selectedClass.year_level &&
+      student.batch_section === selectedClass.batch_section;
 
     if (!sameCohort && !allowCrossCohort) {
       playScanCue('error', soundEnabled);
       setLastFeedback({
         type: 'error',
         title: `Cohort Mismatch: ${student.full_name}`,
-        subtitle: `Enrolled in ${student.program_code} ${student.year_level} (${student.batch_section}), not this session. Enable "Allow Cross-Cohort" to accept.`,
+        subtitle: `Enrolled in ${student.program_code} ${student.year_level} (${student.batch_section}), not this class. Enable "Allow Cross-Cohort" to accept.`,
         timestamp: nowLabel,
       });
       return;
@@ -268,15 +385,18 @@ export function AttendanceWorkflowView({
       return;
     }
 
+    const targetSession = await ensureSessionForViewDate();
+    if (!targetSession) return;
+
     const evaluatedStatus = evaluateScanStatus(
-      activeSession.session_date,
-      activeSession.start_time,
-      activeSession.grace_minutes,
+      targetSession.session_date,
+      targetSession.start_time,
+      targetSession.grace_minutes,
       now
     );
 
     await onRecordAttendance({
-      session: activeSession,
+      session: targetSession,
       studentId: student.id,
       status: evaluatedStatus,
       scanMethod: method,
@@ -297,11 +417,13 @@ export function AttendanceWorkflowView({
     student: Student,
     nextStatus: AttendanceStatus
   ) => {
-    if (!activeSession || activeSession.status === 'finalized') return;
+    if (!selectedClass || isLocked) return;
+    const targetSession = await ensureSessionForViewDate();
+    if (!targetSession) return;
     const existing = attendanceByStudent.get(student.id);
     const draftRemark = remarkDrafts[student.id] ?? existing?.remarks ?? '';
     await onRecordAttendance({
-      session: activeSession,
+      session: targetSession,
       studentId: student.id,
       status: nextStatus,
       scanMethod: existing?.scan_method ?? 'roll_call',
@@ -313,10 +435,8 @@ export function AttendanceWorkflowView({
   };
 
   const handleSaveRemark = async (student: Student) => {
-    if (!activeSession || activeSession.status === 'finalized') return;
+    if (!activeSession || isLocked) return;
     const existing = attendanceByStudent.get(student.id);
-    // No attendance record yet: keep the draft locally until a status is chosen,
-    // otherwise merely typing a remark would wrongly mark the student Present.
     if (!existing) return;
     const nextRemark = remarkDrafts[student.id] ?? '';
     await onRecordAttendance({
@@ -330,13 +450,15 @@ export function AttendanceWorkflowView({
   };
 
   const handleFinalizeSession = async (markPendingAbsent: boolean) => {
-    if (!activeSession) return;
+    if (!selectedClass) return;
     setFinalizing(true);
     try {
+      const targetSession = await ensureSessionForViewDate();
+      if (!targetSession) return;
       const pendingIds = markPendingAbsent
         ? roster.filter((r) => !r.record).map((r) => r.student.id)
         : [];
-      await onFinalizeOrReopen(activeSession, 'finalized', pendingIds);
+      await onFinalizeOrReopen(targetSession, 'finalized', pendingIds);
     } finally {
       setFinalizing(false);
     }
@@ -516,38 +638,83 @@ export function AttendanceWorkflowView({
           </form>
         )}
 
-        {/* Session Picker */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <label htmlFor="sess-active" className="block text-[11px] font-semibold text-[var(--km-text-muted)] mb-1">
-              Active / Selected Class Session
-            </label>
-            <select
-              id="sess-active"
-              aria-label="Select active class session"
-              value={activeSession?.id ?? ''}
-              onChange={(e) => {
-                setLastFeedback(null);
-                onSelectSession(e.target.value);
-              }}
-              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-base sm:text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
-            >
-              {sessions.length === 0 ? (
-                <option value="">No class sessions yet — click “New Class Session” above to start</option>
-              ) : (
-                sessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    [{s.status === 'open' ? 'OPEN' : 'FINALIZED'}] {s.session_date} ·{' '}
-                    {s.program_code} {s.year_level} ({s.batch_section}) — {s.subject_title}
+        {/* Date Filter & Session Picker */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 flex-1 min-w-0">
+            <div className="sm:col-span-4 lg:col-span-4">
+              <label
+                htmlFor="view-session-date"
+                className="block text-[11px] font-semibold text-[var(--km-text-muted)] mb-1"
+              >
+                Attendance Date
+              </label>
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1 min-w-0">
+                  <Calendar className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--km-text-muted)]" />
+                  <input
+                    id="view-session-date"
+                    type="date"
+                    value={viewDate}
+                    onChange={(e) => {
+                      const nextDate = e.target.value || today;
+                      setLastFeedback(null);
+                      setViewDate(nextDate);
+                      setSessionDate(nextDate);
+                    }}
+                    className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-8 pr-2.5 py-2 text-base sm:text-xs font-mono-tabular font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
+                  />
+                </div>
+                {viewDate !== today && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLastFeedback(null);
+                      setViewDate(today);
+                      setSessionDate(today);
+                    }}
+                    className="inline-flex h-9 sm:h-[34px] items-center gap-1 rounded-lg border border-[var(--km-primary)] bg-orange-50 dark:bg-orange-950/40 px-2.5 text-[11px] font-semibold text-[var(--km-primary)] dark:text-orange-300 hover:bg-orange-100 cursor-pointer shrink-0"
+                  >
+                    Today
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="sm:col-span-8 lg:col-span-8 min-w-0">
+              <label
+                htmlFor="sess-active"
+                className="block text-[11px] font-semibold text-[var(--km-text-muted)] mb-1"
+              >
+                Class / Subject (Persistent Daily Roster)
+              </label>
+              <select
+                id="sess-active"
+                aria-label="Select class"
+                value={selectedClass?.key ?? ''}
+                onChange={(e) => {
+                  setLastFeedback(null);
+                  setSelectedClassKey(e.target.value);
+                }}
+                className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-base sm:text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
+              >
+                {classList.length === 0 ? (
+                  <option value="">
+                    No classes created yet — click “New Class Session” above to add your first class
                   </option>
-                ))
-              )}
-            </select>
+                ) : (
+                  classList.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.program_code} · {c.year_level} ({c.batch_section}) — {c.subject_title}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
 
-          {activeSession && (
-            <div className="flex flex-wrap items-center gap-2 pt-4 sm:pt-5">
-              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+          {selectedClass && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-2.5 py-1.5 text-xs font-medium text-[var(--km-text)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allowCrossCohort}
@@ -557,7 +724,7 @@ export function AttendanceWorkflowView({
                 <span>Allow Cross-Cohort</span>
               </label>
 
-              {user.role === 'admin' && (
+              {user.role === 'admin' && activeSession && (
                 <button
                   type="button"
                   onClick={() => void onDeleteSession(activeSession.id)}
@@ -571,9 +738,59 @@ export function AttendanceWorkflowView({
             </div>
           )}
         </div>
+
+        {selectedClass && recordedDatesForClass.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--km-border)]">
+            <span className="text-[11px] font-medium text-[var(--km-text-muted)] mr-1">
+              Recorded Dates for {selectedClass.subject_title}:
+            </span>
+            {recordedDatesForClass.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => {
+                  setLastFeedback(null);
+                  setViewDate(d);
+                }}
+                className={`rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold transition-colors cursor-pointer ${
+                  viewDate === d
+                    ? 'border-[var(--km-primary)] bg-[var(--km-primary)] text-white'
+                    : 'border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] text-[var(--km-text)] hover:border-[var(--km-primary)]'
+                }`}
+              >
+                {d === today ? `${d} (Today)` : d}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
-      {activeSession && (
+      {!selectedClass && (
+        <section className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-6 text-center space-y-3">
+          <Calendar className="mx-auto h-7 w-7 text-[var(--km-primary)]" />
+          <div>
+            <h3 className="text-sm font-bold text-[var(--km-text)]">
+              Create Your First Class
+            </h3>
+            <p className="mt-1 text-xs text-[var(--km-text-muted)] max-w-md mx-auto">
+              Add a class once — it stays saved in your class list every day, and attendance resets automatically each morning.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSessionDate(today);
+              setShowNewSessionForm(true);
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-4 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Class Session</span>
+          </button>
+        </section>
+      )}
+
+      {selectedClass && (
         <div className="space-y-4">
           {/* Mobile / Tablet Workbench Switcher (< xl) */}
           <div className="xl:hidden grid grid-cols-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-1">
@@ -612,16 +829,16 @@ export function AttendanceWorkflowView({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
                   Student QR Scan-In
                 </h3>
-                {activeSession.start_time && (
+                {selectedClass.start_time && (
                   <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
                     <Clock className="h-3 w-3" />
-                    Late after {activeSession.start_time} (+{activeSession.grace_minutes}m)
+                    Late after {selectedClass.start_time} (+{selectedClass.grace_minutes}m)
                   </span>
                 )}
               </div>
 
               <QrScannerPanel
-                disabled={activeSession.status === 'finalized'}
+                disabled={isLocked}
                 soundEnabled={soundEnabled}
                 onToggleSound={() => setSoundEnabled((s) => !s)}
                 onScanValue={handleScanValue}
@@ -637,23 +854,23 @@ export function AttendanceWorkflowView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
-                  Instructor Roll Call &amp; Finalization
+                  Instructor Roll Call — {viewDate === today ? `Today (${formatSessionDateLabel(today)})` : formatSessionDateLabel(viewDate)}
                 </h3>
                 <span
                   className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono-tabular text-[10px] font-bold ${
-                    activeSession.status === 'open'
+                    !isLocked
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                       : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
-                  {activeSession.status === 'open' ? (
+                  {!isLocked ? (
                     <>
-                      <Unlock className="h-3 w-3" /> OPEN SESSION
+                      <Unlock className="h-3 w-3" /> {activeSession ? 'OPEN SESSION' : 'READY FOR SCANS'}
                     </>
                   ) : (
                     <>
                       <Lock className="h-3 w-3" /> FINALIZED{' '}
-                      {activeSession.finalized_at
+                      {activeSession?.finalized_at
                         ? `(${formatManilaDateTime(activeSession.finalized_at)})`
                         : ''}
                     </>
@@ -667,23 +884,28 @@ export function AttendanceWorkflowView({
                   <div>
                     <div className="flex items-center gap-2">
                       <span
-                        title={PROGRAM_MAP[activeSession.program_code]?.name}
+                        title={PROGRAM_MAP[selectedClass.program_code]?.name}
                         className="rounded border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[var(--km-text)]"
                       >
-                        {activeSession.program_code}
+                        {selectedClass.program_code}
                       </span>
                       <span className="text-xs font-semibold text-[var(--km-text-muted)]">
-                        {activeSession.year_level} · {activeSession.batch_section}
+                        {selectedClass.year_level} · {selectedClass.batch_section}
                       </span>
                     </div>
                     <h4 className="mt-1 text-sm font-bold text-[var(--km-text)]">
-                      {activeSession.subject_title}
+                      {selectedClass.subject_title}
                     </h4>
                   </div>
 
                 <button
                   type="button"
-                  onClick={() => void exportSessionRollCallToXlsx(activeSession, roster)}
+                  onClick={() =>
+                    void exportSessionRollCallToXlsx(
+                      activeSession ?? { ...selectedClass, session_date: viewDate },
+                      roster
+                    )
+                  }
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-3 text-xs font-semibold text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 self-start cursor-pointer"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -713,15 +935,14 @@ export function AttendanceWorkflowView({
               {/* Dense Hairline-Divided Roll Call Roster */}
               {roster.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] p-6 text-center text-xs text-[var(--km-text-muted)]">
-                  No active students enrolled in {activeSession.program_code}{' '}
-                  {activeSession.year_level} ({activeSession.batch_section}).
+                  No active students enrolled in {selectedClass.program_code}{' '}
+                  {selectedClass.year_level} ({selectedClass.batch_section}).
                 </div>
               ) : (
                 <div className="rounded-lg border border-[var(--km-border)] divide-y divide-[var(--km-border)] max-h-[520px] overflow-y-auto">
                   {roster.map(({ student, record }) => {
                     const isScanned =
                       record?.scan_method === 'qr' || record?.scan_method === 'manual_code';
-                    const isLocked = activeSession.status === 'finalized';
                     const currentRemark = remarkDrafts[student.id] ?? record?.remarks ?? '';
 
                     return (
@@ -823,14 +1044,14 @@ export function AttendanceWorkflowView({
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {activeSession.status === 'open' ? (
+                  {!isLocked ? (
                     <>
                       {counters.pending > 0 && (
                         <button
                           type="button"
                           disabled={finalizing}
                           onClick={() => void handleFinalizeSession(true)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
                         >
                           <ClipboardCheck className="h-4 w-4" />
                           <span>Finalize &amp; Mark Pending Absent</span>
@@ -840,22 +1061,24 @@ export function AttendanceWorkflowView({
                         type="button"
                         disabled={finalizing}
                         onClick={() => void handleFinalizeSession(false)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Finalize Session</span>
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={finalizing}
-                      onClick={() => void onFinalizeOrReopen(activeSession, 'open', [])}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 cursor-pointer"
-                    >
-                      <Unlock className="h-4 w-4" />
-                      <span>Reopen Session for Edits</span>
-                    </button>
+                    activeSession && (
+                      <button
+                        type="button"
+                        disabled={finalizing}
+                        onClick={() => void onFinalizeOrReopen(activeSession, 'open', [])}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Unlock className="h-4 w-4" />
+                        <span>Reopen Session for Edits</span>
+                      </button>
+                    )
                   )}
                 </div>
               </div>

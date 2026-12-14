@@ -461,14 +461,36 @@ export function QrScannerPanel({
         </div>
       )}
 
-      {/* Fallbacks: Image Upload & Manual Code */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+      {/* Fallbacks: Manual Code & Image Upload */}
+      <div className="space-y-2.5 pt-2.5 border-t border-[var(--km-border)]">
+        <form onSubmit={handleManualSubmit} className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Keyboard className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--km-text-muted)]" />
+            <input
+              type="text"
+              aria-label="Manual student code or QR token"
+              disabled={disabled}
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value)}
+              placeholder="Enter KM100-STU-001 or QR token"
+              className="w-full h-10 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-9 pr-3 text-base sm:text-xs font-mono-tabular text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none disabled:opacity-50"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={disabled || submittingManual || !manualCode.trim()}
+            className="h-10 shrink-0 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-50 px-4 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+          >
+            Check In
+          </button>
+        </form>
+
         <label
-          className={`inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+          className={`flex w-full h-10 items-center justify-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-3 text-xs font-semibold text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${
             disabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
           }`}
         >
-          <ImageUp className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+          <ImageUp className="h-4 w-4 text-[var(--km-primary)] shrink-0" />
           <span>Snap / Upload QR Image</span>
           <input
             type="file"
@@ -478,27 +500,6 @@ export function QrScannerPanel({
             className="sr-only"
           />
         </label>
-
-        <form onSubmit={handleManualSubmit} className="flex gap-1.5">
-          <div className="relative flex-1">
-            <Keyboard className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              disabled={disabled}
-              value={manualCode}
-              onChange={(e) => setManualCode(e.target.value)}
-              placeholder="KM100-STU-001"
-              className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-8 pr-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none disabled:opacity-50"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={disabled || submittingManual || !manualCode.trim()}
-            className="rounded-xl bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white cursor-pointer"
-          >
-            Check In
-          </button>
-        </form>
       </div>
     </div>
   );

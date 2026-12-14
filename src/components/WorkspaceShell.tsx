@@ -51,6 +51,7 @@ import type {
   UserProfile,
 } from '../types';
 import { computeDashboardKPIs } from '../utils/analytics';
+import { getManilaDateString } from '../utils/time';
 import { DashboardView } from './DashboardView';
 import { KpiBar, LiveStatusStrip } from './KpiBar';
 
@@ -99,10 +100,11 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     try {
       const bundle = await fetchAppData(user);
       setData(bundle);
+      const today = getManilaDateString();
       setSelectedSessionId((prev) =>
         prev && bundle.sessions.some((s) => s.id === prev)
           ? prev
-          : bundle.sessions[0]?.id ?? null
+          : bundle.sessions.find((s) => s.session_date === today)?.id ?? null
       );
     } catch (err) {
       setToastError(err instanceof Error ? err.message : 'Failed to load workspace data');

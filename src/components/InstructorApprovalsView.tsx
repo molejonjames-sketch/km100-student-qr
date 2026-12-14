@@ -603,7 +603,7 @@ export function InstructorApprovalsView({
                   autoComplete="off"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  placeholder="registrar@km100.edu.ph"
+                  placeholder="namekm100@gmail.com"
                   className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-10 pr-3 py-2 text-base sm:text-sm text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
                 />
               </div>
