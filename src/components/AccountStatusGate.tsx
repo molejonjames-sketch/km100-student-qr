@@ -55,8 +55,8 @@ export function AccountStatusGate({ user }: AccountStatusGateProps) {
           </p>
           <p className="mt-2.5 text-xs text-[var(--km-text-muted)] leading-relaxed">
             {isRejected
-              ? 'Your instructor account request was rejected or deactivated by the Registrar / Admin. Contact the KM100 administration office if you believe this is an error.'
-              : 'Your instructor account request has been received. An Admin / Registrar must approve your account before you can access the QR scanner and roll-call workspace.'}
+              ? 'Your instructor account was rejected or deactivated. Contact the Registrar.'
+              : 'Your instructor request is awaiting Admin approval.'}
           </p>
         </div>
 

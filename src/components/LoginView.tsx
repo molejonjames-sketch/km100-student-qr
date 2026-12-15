@@ -187,7 +187,7 @@ export function LoginView() {
             <div className="mb-5">
               <h2 className="text-base font-bold text-[var(--km-text)]">Reset Password</h2>
               <p className="mt-1 text-xs text-[var(--km-text-muted)]">
-                Enter your registered staff email to receive a password reset link.
+                Enter your staff email for a reset link.
               </p>
             </div>
           ) : mode === 'setup-admin' && !hasApprovedAdmin ? (
@@ -202,15 +202,12 @@ export function LoginView() {
                   onClick={() => switchMode('signin')}
                   className="text-xs font-semibold text-[var(--km-text-muted)] hover:text-[var(--km-text)] cursor-pointer"
                 >
-                  Sign In instead
+                  Sign In
                 </button>
               </div>
               <h2 className="text-base font-bold text-[var(--km-text)]">
                 Initial Admin Setup
               </h2>
-              <p className="mt-1 text-xs text-[var(--km-text-muted)]">
-                No approved Admin account exists yet. Create the first Registrar / Admin account to unlock the system.
-              </p>
             </div>
           ) : (
             <>
@@ -250,7 +247,7 @@ export function LoginView() {
                   }`}
                 >
                   <UserPlus className="h-3.5 w-3.5" />
-                  <span>Request Instructor Account</span>
+                  <span>Request Access</span>
                 </button>
               </div>
             </>
@@ -497,7 +494,7 @@ export function LoginView() {
 
         <div className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <GraduationCap className="h-4 w-4" />
-          <span>Diploma students do not require login accounts — scan QR badges in class.</span>
+          <span>Students check in via QR badge — no login required.</span>
         </div>
       </main>
     </div>

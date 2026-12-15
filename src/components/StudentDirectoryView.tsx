@@ -85,13 +85,13 @@ export function StudentDirectoryView({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Diploma Student Directory & QR Badges
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
+            Students
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Showing {filtered.length} of {students.length} enrolled diploma students across 7 programs
-          </p>
+          <span className="font-mono-tabular text-xs text-[var(--km-text-muted)]">
+            {filtered.length}/{students.length}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -105,7 +105,7 @@ export function StudentDirectoryView({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <span>{exporting ? 'Exporting with QRs…' : 'Export Roster (.xlsx)'}</span>
+            <span>{exporting ? 'Exporting…' : 'Export (.xlsx)'}</span>
           </button>
 
           {isAdmin && (
@@ -118,7 +118,7 @@ export function StudentDirectoryView({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Register Student</span>
+              <span>Add Student</span>
             </button>
           )}
         </div>
@@ -133,7 +133,7 @@ export function StudentDirectoryView({
             aria-label="Search students by name, code, or token"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, KM100-STU code, or token…"
+            placeholder="Search name, ID, or token…"
             className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 pl-9 pr-3 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
           />
         </div>
@@ -144,7 +144,7 @@ export function StudentDirectoryView({
           onChange={(e) => setProgramFilter(e.target.value as ProgramCode | 'ALL')}
           className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
-          <option value="ALL">All 7 Programs</option>
+          <option value="ALL">All Programs</option>
           {DIPLOMA_PROGRAMS.map((p) => (
             <option key={p.code} value={p.code}>
               {p.code} — {p.name}
@@ -158,7 +158,7 @@ export function StudentDirectoryView({
           onChange={(e) => setYearFilter(e.target.value as YearLevel | 'ALL')}
           className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
-          <option value="ALL">All Year Levels</option>
+          <option value="ALL">All Years</option>
           {YEAR_LEVELS.map((y) => (
             <option key={y} value={y}>
               {y}
@@ -172,7 +172,7 @@ export function StudentDirectoryView({
           onChange={(e) => setBatchFilter(e.target.value)}
           className="rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-2.5 py-2 text-base sm:text-xs text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
         >
-          <option value="ALL">All Batches / Sections</option>
+          <option value="ALL">All Sections</option>
           {batches.map((b) => (
             <option key={b} value={b}>
               {b}
@@ -194,13 +194,10 @@ export function StudentDirectoryView({
 
       {/* Registrar Table */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-10 text-center">
-          <QrCode className="mx-auto h-7 w-7 text-[var(--km-text-muted)]" />
-          <p className="mt-2 text-sm font-semibold text-[var(--km-text)]">
-            No diploma students match your filters
-          </p>
-          <p className="mt-1 text-xs text-[var(--km-text-muted)]">
-            Try clearing search filters or register a new student.
+        <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-8 text-center">
+          <QrCode className="mx-auto h-6 w-6 text-[var(--km-text-muted)]" />
+          <p className="mt-2 text-xs font-semibold text-[var(--km-text)]">
+            No matching students
           </p>
         </div>
       ) : (

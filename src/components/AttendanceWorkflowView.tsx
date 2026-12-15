@@ -472,7 +472,7 @@ export function AttendanceWorkflowView({
           <div className="flex items-center gap-2">
             <QrCode className="h-4 w-4 text-[var(--km-primary)] shrink-0" />
             <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--km-text)]">
-              Class Session &amp; Cohort Selection
+              QR &amp; Roll Call
             </h2>
           </div>
 
@@ -482,7 +482,7 @@ export function AttendanceWorkflowView({
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>{showNewSessionForm ? 'Close Session Form' : 'New Class Session'}</span>
+            <span>{showNewSessionForm ? 'Close' : 'New Class'}</span>
           </button>
         </div>
 
@@ -685,7 +685,7 @@ export function AttendanceWorkflowView({
                 htmlFor="sess-active"
                 className="block text-[11px] font-semibold text-[var(--km-text-muted)] mb-1"
               >
-                Class / Subject (Persistent Daily Roster)
+                Class
               </label>
               <select
                 id="sess-active"
@@ -698,9 +698,7 @@ export function AttendanceWorkflowView({
                 className="w-full rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)]/60 px-3 py-2 text-base sm:text-xs font-semibold text-[var(--km-text)] focus:border-[var(--km-primary)] focus:outline-none"
               >
                 {classList.length === 0 ? (
-                  <option value="">
-                    No classes created yet — click “New Class Session” above to add your first class
-                  </option>
+                  <option value="">No classes yet</option>
                 ) : (
                   classList.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -767,15 +765,8 @@ export function AttendanceWorkflowView({
 
       {!selectedClass && (
         <section className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-6 text-center space-y-3">
-          <Calendar className="mx-auto h-7 w-7 text-[var(--km-primary)]" />
-          <div>
-            <h3 className="text-sm font-bold text-[var(--km-text)]">
-              Create Your First Class
-            </h3>
-            <p className="mt-1 text-xs text-[var(--km-text-muted)] max-w-md mx-auto">
-              Add a class once — it stays saved in your class list every day, and attendance resets automatically each morning.
-            </p>
-          </div>
+          <Calendar className="mx-auto h-6 w-6 text-[var(--km-primary)]" />
+          <h3 className="text-sm font-bold text-[var(--km-text)]">No classes yet</h3>
           <button
             type="button"
             onClick={() => {
@@ -785,7 +776,7 @@ export function AttendanceWorkflowView({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-4 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>New Class Session</span>
+            <span>New Class</span>
           </button>
         </section>
       )}
@@ -827,7 +818,7 @@ export function AttendanceWorkflowView({
             >
               <div className="flex items-center justify-between px-0.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
-                  Student QR Scan-In
+                  QR Scanner
                 </h3>
                 {selectedClass.start_time && (
                   <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
@@ -854,7 +845,7 @@ export function AttendanceWorkflowView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--km-text)]">
-                  Instructor Roll Call — {viewDate === today ? `Today (${formatSessionDateLabel(today)})` : formatSessionDateLabel(viewDate)}
+                  Roll Call · {viewDate === today ? formatSessionDateLabel(today) : formatSessionDateLabel(viewDate)}
                 </h3>
                 <span
                   className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono-tabular text-[10px] font-bold ${
@@ -909,7 +900,7 @@ export function AttendanceWorkflowView({
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] px-3 text-xs font-semibold text-[var(--km-text)] hover:bg-slate-200 dark:hover:bg-slate-700 self-start cursor-pointer"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Export Roll Call (.xlsx)</span>
+                  <span>Export (.xlsx)</span>
                 </button>
               </div>
 
@@ -935,8 +926,7 @@ export function AttendanceWorkflowView({
               {/* Dense Hairline-Divided Roll Call Roster */}
               {roster.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] p-6 text-center text-xs text-[var(--km-text-muted)]">
-                  No active students enrolled in {selectedClass.program_code}{' '}
-                  {selectedClass.year_level} ({selectedClass.batch_section}).
+                  No students in cohort
                 </div>
               ) : (
                 <div className="rounded-lg border border-[var(--km-border)] divide-y divide-[var(--km-border)] max-h-[520px] overflow-y-auto">
@@ -1037,10 +1027,8 @@ export function AttendanceWorkflowView({
 
               {/* Finalize / Reopen Bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-slate-100 dark:border-slate-800 pt-3">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {counters.pending > 0
-                    ? `${counters.pending} student${counters.pending === 1 ? '' : 's'} still Pending Roll Call.`
-                    : 'All students on roster accounted for.'}
+                <p className="text-[11px] font-mono-tabular text-[var(--km-text-muted)]">
+                  {counters.pending > 0 ? `${counters.pending} pending` : 'All accounted for'}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -1054,7 +1042,7 @@ export function AttendanceWorkflowView({
                           className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
                         >
                           <ClipboardCheck className="h-4 w-4" />
-                          <span>Finalize &amp; Mark Pending Absent</span>
+                          <span>Finalize &amp; Mark Absent</span>
                         </button>
                       )}
                       <button
@@ -1064,7 +1052,7 @@ export function AttendanceWorkflowView({
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#2e2e30] dark:bg-[var(--km-primary)] hover:bg-[#3b3b3d] dark:hover:bg-[var(--km-primary-hover)] disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        <span>Finalize Session</span>
+                        <span>Finalize</span>
                       </button>
                     </>
                   ) : (
@@ -1076,7 +1064,7 @@ export function AttendanceWorkflowView({
                         className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 cursor-pointer"
                       >
                         <Unlock className="h-4 w-4" />
-                        <span>Reopen Session for Edits</span>
+                        <span>Reopen</span>
                       </button>
                     )
                   )}

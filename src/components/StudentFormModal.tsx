@@ -94,16 +94,9 @@ export function StudentFormModal({
       className="max-h-[92vh] overflow-y-auto"
     >
         <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-4 sticky top-0 bg-[var(--km-surface)] z-10">
-          <div>
-            <h2 className="text-base font-bold text-[var(--km-text)]">
-              {initialStudent ? `Edit Student (${initialStudent.student_code})` : 'Register Diploma Student'}
-            </h2>
-            <p className="text-xs text-[var(--km-text-muted)]">
-              {initialStudent
-                ? 'Update student profile, program cohort, or status.'
-                : 'Auto-generates KM100-STU code and unique QR badge token.'}
-            </p>
-          </div>
+          <h2 className="text-base font-bold text-[var(--km-text)]">
+            {initialStudent ? `Edit Student · ${initialStudent.student_code}` : 'Add Student'}
+          </h2>
           <button
             type="button"
             onClick={onClose}

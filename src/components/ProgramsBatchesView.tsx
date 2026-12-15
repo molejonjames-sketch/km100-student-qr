@@ -117,14 +117,9 @@ export function ProgramsBatchesView({
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
-            3-Year Diploma Programs &amp; Batch Sections
-          </h2>
-          <p className="text-xs text-[var(--km-text-muted)]">
-            7 institutional diploma tracks grouped by department with 1st–3rd Year enrollment breakdown
-          </p>
-        </div>
+        <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
+          Programs &amp; Batches
+        </h2>
 
         {isAdmin && isDemoMode && onResetDemo && (
           <button
@@ -169,7 +164,7 @@ export function ProgramsBatchesView({
                   <thead>
                     <tr className="border-b border-[var(--km-border)] text-[11px] font-semibold uppercase tracking-wide text-[var(--km-text-muted)]">
                       <th className="px-4 py-2.5 w-24">Code</th>
-                      <th className="px-3 py-2.5">Official 3-Year Diploma Title</th>
+                      <th className="px-3 py-2.5">Program Title</th>
                       <th className="px-3 py-2.5 text-right w-16">1Y</th>
                       <th className="px-3 py-2.5 text-right w-16">2Y</th>
                       <th className="px-3 py-2.5 text-right w-16">3Y</th>
@@ -229,11 +224,11 @@ export function ProgramsBatchesView({
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-[var(--km-primary)]" />
             <h3 className="text-sm font-bold text-[var(--km-text)]">
-              Active Batches &amp; Sections
+              Batches &amp; Sections
             </h3>
           </div>
           <span className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
-            {batches.length} configured
+            {batches.length}
           </span>
         </div>
 
@@ -333,7 +328,7 @@ export function ProgramsBatchesView({
               aria-label="New batch or section name"
               value={newBatch}
               onChange={(e) => setNewBatch(e.target.value)}
-              placeholder="Add batch/section (e.g., Section D)"
+              placeholder="New section (e.g., Section D)"
               className="flex-1 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3 py-2 text-base sm:text-xs text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none"
             />
             <button
@@ -342,7 +337,7 @@ export function ProgramsBatchesView({
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] disabled:opacity-50 px-4 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add Batch</span>
+              <span>Add</span>
             </button>
           </form>
         )}

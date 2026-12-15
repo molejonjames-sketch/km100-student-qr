@@ -209,20 +209,15 @@ export function InstructorApprovalsView({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
-              Staff Accounts &amp; Instructor Approvals
-            </h2>
-            {pendingCount > 0 && (
-              <span className="rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 font-mono-tabular text-[11px] font-bold">
-                {pendingCount} Pending
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[var(--km-text-muted)]">
-            Approve instructor requests, manage assigned diploma programs, or create new Registrar / Admin accounts.
-          </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
+            Staff &amp; Approvals
+          </h2>
+          {pendingCount > 0 && (
+            <span className="rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 font-mono-tabular text-[11px] font-bold">
+              {pendingCount} Pending
+            </span>
+          )}
         </div>
 
         <button
@@ -231,7 +226,7 @@ export function InstructorApprovalsView({
           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer self-start sm:self-auto shrink-0"
         >
           <UserPlus className="h-4 w-4" />
-          <span>Create Admin Account</span>
+          <span>+ Add Admin</span>
         </button>
       </div>
 
@@ -259,9 +254,9 @@ export function InstructorApprovalsView({
         <div className="inline-flex flex-wrap rounded-md border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-0.5 self-start">
           {(
             [
-              ['all', `All Staff (${profiles.length})`],
+              ['all', `All (${profiles.length})`],
               ['pending', `Pending (${pendingCount})`],
-              ['approved', 'Approved Instructors'],
+              ['approved', 'Approved'],
               ['rejected', 'Rejected'],
               ['admin', `Admins (${adminCount})`],
             ] as const
@@ -296,13 +291,10 @@ export function InstructorApprovalsView({
 
       {/* Staff & Approval Queue Table */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-10 text-center">
-          <UserCheck className="mx-auto h-7 w-7 text-[var(--km-text-muted)]" />
-          <p className="mt-2 text-sm font-semibold text-[var(--km-text)]">
-            No staff accounts match this filter
-          </p>
-          <p className="mt-1 text-xs text-[var(--km-text-muted)]">
-            New instructor requests or created Admin accounts will appear here.
+        <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] bg-[var(--km-surface)] p-8 text-center">
+          <UserCheck className="mx-auto h-6 w-6 text-[var(--km-text-muted)]" />
+          <p className="mt-2 text-xs font-semibold text-[var(--km-text)]">
+            No matching staff
           </p>
         </div>
       ) : (
@@ -357,7 +349,7 @@ export function InstructorApprovalsView({
                           {isAdminAccount ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--km-text-muted)]">
                               <ShieldCheck className="h-3.5 w-3.5 text-[var(--km-primary)]" />
-                              Full Registrar &amp; Admin Access
+                              All Programs
                             </span>
                           ) : (
                             <div className="flex flex-wrap items-center gap-1">
@@ -398,8 +390,8 @@ export function InstructorApprovalsView({
                         <td className="px-4 py-3 whitespace-nowrap">
                           {isAdminAccount ? (
                             account.id === primaryAdminId ? (
-                              <div className="text-right text-[11px] font-semibold text-[var(--km-primary)]">
-                                Primary Admin
+                              <div className="text-right text-[11px] font-semibold text-[var(--km-text-muted)]">
+                                Protected
                               </div>
                             ) : isPrimaryAdmin ? (
                               <div className="flex items-center justify-end">
@@ -408,16 +400,16 @@ export function InstructorApprovalsView({
                                   disabled={isBusy}
                                   onClick={() => setDeleteTarget(account)}
                                   aria-label={`Delete Admin ${account.full_name}`}
-                                  title="Delete Admin Account (Primary Admin only)"
+                                  title="Delete Admin"
                                   className="inline-flex h-8 items-center gap-1 rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
-                                  <span>Delete Admin</span>
+                                  <span>Delete</span>
                                 </button>
                               </div>
                             ) : (
                               <div className="text-right text-[11px] text-[var(--km-text-muted)]">
-                                System Admin
+                                Protected
                               </div>
                             )
                           ) : (
@@ -467,7 +459,7 @@ export function InstructorApprovalsView({
                                 ) : (
                                   <Pencil className="h-3.5 w-3.5" />
                                 )}
-                                <span>{isEditingCourses ? 'Done' : 'Edit Courses'}</span>
+                                <span>{isEditingCourses ? 'Done' : 'Courses'}</span>
                               </button>
 
                               <button
@@ -490,7 +482,7 @@ export function InstructorApprovalsView({
                           <td colSpan={5} className="px-4 py-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold text-[var(--km-text-muted)]">
-                                Toggle assigned 3-year diploma courses for {account.full_name}:
+                                Assigned courses:
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {DIPLOMA_PROGRAMS.map((prog) => {
@@ -536,14 +528,9 @@ export function InstructorApprovalsView({
           className="overflow-hidden"
         >
           <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-4">
-            <div>
-              <h3 className="text-base font-bold text-[var(--km-text)]">
-                Create Admin Account
-              </h3>
-              <p className="text-xs text-[var(--km-text-muted)]">
-                Provision a new approved Registrar / Admin without signing out.
-              </p>
-            </div>
+            <h3 className="text-base font-bold text-[var(--km-text)]">
+              Add Admin
+            </h3>
             <button
               type="button"
               disabled={creatingAdmin}
@@ -638,9 +625,6 @@ export function InstructorApprovalsView({
                   {showAdminPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-1 text-[11px] text-[var(--km-text-muted)]">
-                The new Admin can change this anytime via Forgot Password on the Sign In screen.
-              </p>
             </div>
 
             <div className="flex items-center justify-end gap-2 border-t border-[var(--km-border)] pt-4">

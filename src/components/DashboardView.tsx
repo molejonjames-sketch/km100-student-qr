@@ -87,23 +87,28 @@ export function DashboardView({
                 {formatSessionDateLabel(today)}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[var(--km-text-muted)] max-w-xl">
-              {user.role === 'admin'
-                ? 'Registrar & Admin Operations: 7 diploma programs, CR80 QR passes, live roll calls, and training hour reports.'
-                : 'Class Instructor Terminal: start or select a class session, scan student QR badges, and finalize attendance.'}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {user.role !== 'admin' && (
-              <button
-                type="button"
-                onClick={() => onNavigate('attendance')}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
-              >
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-                <span>Start QR Scan &amp; Roll Call</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('attendance')}
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  <span>Start Session</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('students')}
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
+                >
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  <span>Students</span>
+                </button>
+              </>
             )}
 
             {user.role === 'admin' && (
@@ -111,17 +116,17 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onNavigate('students')}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
                 >
                   <Users className="h-4 w-4" aria-hidden="true" />
-                  <span>Student Directory</span>
+                  <span>Students</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('logs')}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface-muted)] hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-[var(--km-text)] cursor-pointer transition-colors"
                 >
-                  <span>Attendance &amp; Hours</span>
+                  <span>Attendance</span>
                 </button>
               </>
             )}
@@ -144,16 +149,14 @@ export function DashboardView({
               onClick={() => onNavigate(user.role === 'admin' ? 'logs' : 'attendance')}
               className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
             >
-              <span>{user.role === 'admin' ? 'View Attendance & Hours' : 'Manage Sessions'}</span>
+              <span>{user.role === 'admin' ? 'View Logs' : 'Roll Call'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {todaySessions.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[var(--km-border-strong)] p-6 text-center text-xs text-[var(--km-text-muted)]">
-              {user.role === 'admin'
-                ? 'No class sessions started yet today.'
-                : 'No class sessions started yet today. Click “Start QR Scan & Roll Call” to launch one.'}
+              No sessions today
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -235,7 +238,7 @@ export function DashboardView({
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <h3 className="text-sm font-bold text-[var(--km-text)]">
-                Recent QR Check-Ins
+                Recent Check-Ins
               </h3>
             </div>
             <button
@@ -243,13 +246,13 @@ export function DashboardView({
               onClick={() => onNavigate('logs')}
               className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
             >
-              View All
+              All Logs
             </button>
           </div>
 
           {recentScans.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
-              No QR check-ins recorded yet.
+            <p className="text-xs text-[var(--km-text-muted)] py-6 text-center">
+              No check-ins yet
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -293,13 +296,11 @@ export function DashboardView({
           <div className="flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-[var(--km-primary)]" />
             <h3 className="text-sm font-bold text-[var(--km-text)]">
-              {user.role === 'instructor'
-                ? 'Assigned Diploma Programs Overview'
-                : '7 KM100 Diploma Programs Overview'}
+              {user.role === 'instructor' ? 'Assigned Programs' : 'Programs'}
             </h3>
           </div>
           <span className="text-xs text-[var(--km-text-muted)]">
-            Weekly Logged Training:{' '}
+            This week:{' '}
             <strong className="text-[var(--km-text)] font-mono-tabular">
               {formatTrainingHours(totalWeekMinutes)}
             </strong>

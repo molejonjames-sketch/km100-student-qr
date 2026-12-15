@@ -65,10 +65,10 @@ export function Cr80PassModal({
         <div className="flex items-center justify-between border-b border-[var(--km-border)] px-5 py-3.5">
           <div>
             <h2 className="text-base font-bold text-[var(--km-text)]">
-              CR80 Diploma Student ID Pass
+              CR80 Student ID Pass
             </h2>
-            <p className="text-xs text-[var(--km-text-muted)]">
-              Standard CR80 size (85.6mm × 53.98mm) · Print or download 1000×1000 QR PNG
+            <p className="text-xs font-mono-tabular text-[var(--km-text-muted)]">
+              85.6 × 53.98 mm · 1000×1000 QR PNG
             </p>
           </div>
           <button

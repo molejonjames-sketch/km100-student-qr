@@ -312,16 +312,9 @@ export function QrScannerPanel({
   return (
     <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-[var(--km-text)]">
-            Student QR Check-In Scanner
-          </h3>
-          <p className="text-[11px] text-[var(--km-text-muted)]">
-            {mirrorPreview
-              ? 'Front camera preview mirrored · QR frame decoded unmirrored'
-              : 'Rear / standard camera view (unmirrored)'}
-          </p>
-        </div>
+        <h3 className="text-sm font-bold text-[var(--km-text)]">
+          Camera Scanner
+        </h3>
 
         <div className="flex items-center gap-1.5">
           <button
@@ -472,7 +465,7 @@ export function QrScannerPanel({
               disabled={disabled}
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
-              placeholder="Enter KM100-STU-001 or QR token"
+              placeholder="KM100-STU-001 or QR token"
               className="w-full h-10 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] pl-9 pr-3 text-base sm:text-xs font-mono-tabular text-[var(--km-text)] placeholder-slate-500 dark:placeholder-slate-400 focus:border-[var(--km-primary)] focus:outline-none disabled:opacity-50"
             />
           </div>
@@ -491,7 +484,7 @@ export function QrScannerPanel({
           }`}
         >
           <ImageUp className="h-4 w-4 text-[var(--km-primary)] shrink-0" />
-          <span>Snap / Upload QR Image</span>
+          <span>Upload QR Image</span>
           <input
             type="file"
             accept="image/*"

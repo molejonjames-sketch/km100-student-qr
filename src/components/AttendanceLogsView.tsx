@@ -123,16 +123,16 @@ export function AttendanceLogsView({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-baseline gap-2.5">
           <h2 className="text-lg font-bold tracking-tight text-[var(--km-text)]">
-            Attendance Logs &amp; Training Hours
+            Attendance &amp; Hours
           </h2>
-          <p className="text-xs text-[var(--km-text-muted)]">
-            Total accumulated hours ({rangeLabel}):{' '}
-            <span className="font-bold text-orange-600 dark:text-orange-400">
+          <span className="text-xs text-[var(--km-text-muted)]">
+            {rangeLabel}:{' '}
+            <strong className="font-mono-tabular text-[var(--km-primary)]">
               {formatTrainingHours(totalRangeMinutes)}
-            </span>
-          </p>
+            </strong>
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +144,7 @@ export function AttendanceLogsView({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Export Hours (.xlsx)</span>
+            <span>Export (.xlsx)</span>
           </button>
 
           <button
@@ -153,7 +153,7 @@ export function AttendanceLogsView({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--km-border-strong)] bg-[var(--km-surface)] px-3.5 text-xs font-semibold text-[var(--km-text)] hover:bg-[var(--km-surface-muted)] cursor-pointer"
           >
             <Download className="h-4 w-4 text-[var(--km-primary)]" />
-            <span>Scan History (.csv)</span>
+            <span>Logs (.csv)</span>
           </button>
         </div>
       </div>
@@ -164,8 +164,8 @@ export function AttendanceLogsView({
           <div className="inline-flex rounded-lg border border-[var(--km-border)] bg-[var(--km-surface-muted)] p-0.5">
             {(
               [
-                ['hours', 'Training Hours'],
-                ['history', 'Scan & Roll-Call History'],
+                ['hours', 'Hours'],
+                ['history', 'Scan Logs'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -327,9 +327,9 @@ export function AttendanceLogsView({
       ) : (
         <div className="rounded-lg border border-[var(--km-border)] bg-[var(--km-surface)] overflow-hidden">
           {filteredLogs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-              <Clock className="mx-auto h-7 w-7 text-slate-400 mb-2" />
-              No scan or roll-call records in {rangeLabel.toLowerCase()}.
+            <div className="p-8 text-center text-xs text-[var(--km-text-muted)]">
+              <Clock className="mx-auto h-6 w-6 text-[var(--km-text-muted)] mb-2" />
+              No records for {rangeLabel}
             </div>
           ) : (
             <div className="overflow-x-auto">

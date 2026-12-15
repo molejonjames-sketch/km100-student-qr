@@ -142,19 +142,14 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       icon: typeof LayoutDashboard;
       badge?: number;
     }> = [
-      { key: 'dashboard', label: 'Dashboard KPIs', shortLabel: 'Dashboard', icon: LayoutDashboard },
+      { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard },
       ...(!isAdmin
-        ? [{ key: 'attendance' as TabKey, label: 'QR Scan & Roll Call', shortLabel: 'Scan', icon: QrCode }]
+        ? [{ key: 'attendance' as TabKey, label: 'QR & Roll Call', shortLabel: 'Scan', icon: QrCode }]
         : []),
+      { key: 'students', label: 'Students', shortLabel: 'Students', icon: Users },
       { key: 'logs', label: 'Attendance & Hours', shortLabel: 'Hours', icon: BarChart3 },
     ];
     if (isAdmin) {
-      base.splice(1, 0, {
-        key: 'students',
-        label: 'Student Directory',
-        shortLabel: 'Students',
-        icon: Users,
-      });
       base.splice(2, 0, {
         key: 'programs',
         label: 'Programs & Batches',
@@ -163,8 +158,8 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       });
       base.splice(3, 0, {
         key: 'approvals',
-        label: 'Instructor Approvals',
-        shortLabel: 'Approvals',
+        label: 'Staff & Approvals',
+        shortLabel: 'Staff',
         icon: UserCheck,
         badge: pendingInstructorCount,
       });
@@ -533,7 +528,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
                 />
               )}
 
-              {activeTab === 'students' && isAdmin && (
+              {activeTab === 'students' && (
                 <StudentDirectoryView
                   students={data.students}
                   batches={data.batches}
@@ -593,6 +588,8 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
               ? 'grid-cols-6'
               : navItems.length === 5
               ? 'grid-cols-5'
+              : navItems.length === 4
+              ? 'grid-cols-4'
               : 'grid-cols-3'
           } h-16 px-1`}
         >
