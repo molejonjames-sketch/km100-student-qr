@@ -1375,3 +1375,162 @@ export async function resetDemoDatabase(actor: UserProfile): Promise<AppDataBund
   }
   return resetLocalSnapshot();
 }
+
+// ---------------------------------------------------------------------------
+// DRILL-DOWN QUERIES (TODAY'S SCHEDULE & FULL SEMESTER AGGREGATION)
+// ---------------------------------------------------------------------------
+
+export interface StudentTodayClassItem {
+  session: ClassSession;
+  record: SessionAttendance | null;
+}
+
+export async function fetchStudentTodaySchedule(
+  student: Student,
+  dateYmd: string
+): Promise<StudentTodayClassItem[]> {
+  const supabase = getSupabaseClient();
+
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const studentAtt = snap.attendance.filter((a) => a.student_id === student.id);
+    const attBySession = new Map(studentAtt.map((a) => [a.session_id, a]));
+    const todaySessions = snap.sessions
+      .filter(
+        (s) =>
+          s.session_date === dateYmd &&
+          ((s.program_code === student.program_code &&
+            s.year_level === student.year_level &&
+            s.batch_section === student.batch_section) ||
+            attBySession.has(s.id))
+      )
+      .sort((a, b) =>
+        (a.start_time ?? '99:99').localeCompare(b.start_time ?? '99:99') ||
+        a.created_at.localeCompare(b.created_at)
+      );
+
+    return todaySessions.map((session) => ({
+      session,
+      record: attBySession.get(session.id) ?? null,
+    }));
+  }
+
+  const [cohortSessionsRes, studentAttRes] = await Promise.all([
+    supabase
+      .from('class_sessions')
+      .select('*')
+      .eq('session_date', dateYmd)
+      .eq('program_code', student.program_code)
+      .eq('year_level', student.year_level)
+      .eq('batch_section', student.batch_section)
+      .order('start_time', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('session_attendance')
+      .select('*')
+      .eq('student_id', student.id),
+  ]);
+
+  if (cohortSessionsRes.error) throw new Error(cohortSessionsRes.error.message);
+  if (studentAttRes.error) throw new Error(studentAttRes.error.message);
+
+  const cohortSessions = (cohortSessionsRes.data ?? []) as ClassSession[];
+  const allStudentAtt = (studentAttRes.data ?? []) as SessionAttendance[];
+  const attBySession = new Map(allStudentAtt.map((a) => [a.session_id, a]));
+
+  // Also include any cross-cohort session today where this student was scanned
+  const cohortIds = new Set(cohortSessions.map((s) => s.id));
+  const extraSessionIds = allStudentAtt
+    .map((a) => a.session_id)
+    .filter((id) => !cohortIds.has(id));
+
+  let extraTodaySessions: ClassSession[] = [];
+  if (extraSessionIds.length > 0) {
+    const extraRes = await supabase
+      .from('class_sessions')
+      .select('*')
+      .in('id', extraSessionIds)
+      .eq('session_date', dateYmd);
+    if (!extraRes.error && extraRes.data) {
+      extraTodaySessions = extraRes.data as ClassSession[];
+    }
+  }
+
+  const merged = [...cohortSessions, ...extraTodaySessions].sort(
+    (a, b) =>
+      (a.start_time ?? '99:99').localeCompare(b.start_time ?? '99:99') ||
+      a.created_at.localeCompare(b.created_at)
+  );
+
+  return merged.map((session) => ({
+    session,
+    record: attBySession.get(session.id) ?? null,
+  }));
+}
+
+export async function fetchSemesterAttendanceData(params: {
+  startDate: string;
+  endDate: string;
+  programFilter?: ProgramCode | 'ALL';
+  studentId?: string | 'ALL';
+}): Promise<{ sessions: ClassSession[]; attendance: SessionAttendance[] }> {
+  const supabase = getSupabaseClient();
+
+  if (!supabase) {
+    const snap = await loadLocalSnapshot();
+    const sessions = snap.sessions.filter((s) => {
+      if (s.session_date < params.startDate || s.session_date > params.endDate) return false;
+      if (params.programFilter && params.programFilter !== 'ALL' && s.program_code !== params.programFilter) {
+        return false;
+      }
+      return true;
+    });
+    const sessionIds = new Set(sessions.map((s) => s.id));
+    const attendance = snap.attendance.filter((a) => {
+      if (!sessionIds.has(a.session_id)) return false;
+      if (params.studentId && params.studentId !== 'ALL' && a.student_id !== params.studentId) {
+        return false;
+      }
+      return true;
+    });
+    return { sessions, attendance };
+  }
+
+  let sessionsQuery = supabase
+    .from('class_sessions')
+    .select('*')
+    .gte('session_date', params.startDate)
+    .lte('session_date', params.endDate)
+    .order('session_date', { ascending: false })
+    .order('start_time', { ascending: true, nullsFirst: false });
+
+  if (params.programFilter && params.programFilter !== 'ALL') {
+    sessionsQuery = sessionsQuery.eq('program_code', params.programFilter);
+  }
+
+  const sessionsRes = await sessionsQuery;
+  if (sessionsRes.error) throw new Error(sessionsRes.error.message);
+
+  const sessions = (sessionsRes.data ?? []) as ClassSession[];
+  if (sessions.length === 0) {
+    return { sessions: [], attendance: [] };
+  }
+
+  const sessionIds = sessions.map((s) => s.id);
+  let attQuery = supabase
+    .from('session_attendance')
+    .select('*')
+    .in('session_id', sessionIds);
+
+  if (params.studentId && params.studentId !== 'ALL') {
+    attQuery = attQuery.eq('student_id', params.studentId);
+  }
+
+  const attRes = await attQuery;
+  if (attRes.error) throw new Error(attRes.error.message);
+
+  return {
+    sessions,
+    attendance: (attRes.data ?? []) as SessionAttendance[],
+  };
+}

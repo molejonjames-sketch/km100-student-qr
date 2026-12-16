@@ -297,3 +297,76 @@ export function exportScanHistoryToCsv(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export interface SemesterSubjectExportRow {
+  monthLabel: string;
+  subjectCode: string;
+  subjectName: string;
+  meetings: number;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  minutes: number;
+  attendanceRate: number;
+}
+
+export function exportSemesterMonthCsv(params: {
+  semesterLabel: string;
+  monthLabel: string;
+  scopeLabel: string;
+  rows: SemesterSubjectExportRow[];
+}): void {
+  const headers = [
+    'Semester',
+    'Month',
+    'Student / Scope',
+    'Subject Code',
+    'Subject Name',
+    'Meetings',
+    'Present',
+    'Late',
+    'Absent',
+    'Excused',
+    'Hours Logged',
+    'Attendance Rate (%)',
+  ];
+
+  const lines = [headers.map(escapeCsvCell).join(',')];
+
+  for (const r of params.rows) {
+    lines.push(
+      [
+        params.semesterLabel,
+        r.monthLabel,
+        params.scopeLabel,
+        r.subjectCode,
+        r.subjectName,
+        r.meetings,
+        r.present,
+        r.late,
+        r.absent,
+        r.excused,
+        formatTrainingHours(r.minutes),
+        `${r.attendanceRate}%`,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+
+  const slug = `${params.monthLabel}-${params.scopeLabel}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `km100-semester-${slug || getManilaDateString()}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

@@ -307,7 +307,7 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
     <div className="min-h-dvh flex flex-col bg-[var(--km-bg)] text-[var(--km-text)] animate-workspace-enter pb-24 md:pb-0">
       {/* Sticky Top Header — Sign Out & Controls always visible on mobile and desktop */}
       <header className="sticky top-0 z-40 border-b border-[var(--km-border)] bg-[var(--km-surface)]">
-        <div className="mx-auto max-w-[1440px] px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+        <div className="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img
               src="/km100-logo.jpg"
@@ -390,9 +390,9 @@ export function WorkspaceShell({ user }: WorkspaceShellProps) {
       </header>
 
       {/* Main Content Body with Desktop Sidebar */}
-      <div className="mx-auto w-full max-w-[1440px] flex-1 flex">
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex w-60 shrink-0 flex-col justify-between border-r border-[var(--km-border)] bg-[var(--km-surface)] p-3.5">
+      <div className="w-full flex-1 flex">
+        {/* Desktop Sidebar (sticky below 56px header so it stays visible while scrolling) */}
+        <aside className="hidden md:flex sticky top-14 h-[calc(100dvh-3.5rem)] self-start overflow-y-auto w-60 shrink-0 flex-col justify-between border-r border-[var(--km-border)] bg-[var(--km-surface)] p-3.5">
           <nav aria-label="Primary Sidebar Navigation" className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;

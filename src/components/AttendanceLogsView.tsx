@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   Calendar,
+  CalendarDays,
+  ChevronRight,
   Clock,
   Download,
   FileSpreadsheet,
@@ -26,6 +28,8 @@ import {
   formatTrainingHours,
   getManilaPeriodBounds,
 } from '../utils/time';
+import { SemesterAttendanceModal } from './SemesterAttendanceModal';
+import { StudentTodayDrawer } from './StudentTodayDrawer';
 
 interface AttendanceLogsViewProps {
   user: UserProfile;
@@ -46,6 +50,8 @@ export function AttendanceLogsView({
   const [programFilter, setProgramFilter] = useState<ProgramCode | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'hours' | 'history'>('hours');
+  const [drawerStudent, setDrawerStudent] = useState<Student | null>(null);
+  const [semesterModalStudentId, setSemesterModalStudentId] = useState<string | 'ALL' | null>(null);
 
   const summaries = useMemo(
     () => computeTrainingSummaries(students, sessions, attendance),
@@ -136,6 +142,15 @@ export function AttendanceLogsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSemesterModalStudentId('ALL')}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--km-primary)] hover:bg-[var(--km-primary-hover)] px-3.5 text-xs font-semibold text-white cursor-pointer"
+          >
+            <CalendarDays className="h-4 w-4" />
+            <span>Semester Report</span>
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -280,10 +295,19 @@ export function AttendanceLogsView({
                   return (
                     <tr
                       key={item.student.id}
-                      className="hover:bg-[var(--km-surface-muted)]/60"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setDrawerStudent(item.student)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setDrawerStudent(item.student);
+                        }
+                      }}
+                      className="group hover:bg-slate-50 dark:hover:bg-[var(--km-surface-muted)]/60 cursor-pointer transition-colors"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[var(--km-text)]">
+                        <p className="font-semibold text-[var(--km-text)] group-hover:text-[var(--km-primary)] transition-colors">
                           {item.student.full_name}
                         </p>
                         <p className="font-mono-tabular text-[11px] text-[var(--km-text-muted)]">
@@ -315,7 +339,13 @@ export function AttendanceLogsView({
                         {item.excusedCount}
                       </td>
                       <td className="px-4 py-3 font-mono-tabular text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                        {formatManilaDateTime(item.lastScannedAt)}
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{formatManilaDateTime(item.lastScannedAt)}</span>
+                          <ChevronRight
+                            className="h-4 w-4 text-slate-400 group-hover:text-[var(--km-primary)] transition-colors shrink-0"
+                            aria-hidden="true"
+                          />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -405,6 +435,27 @@ export function AttendanceLogsView({
             </div>
           )}
         </div>
+      )}
+
+      {drawerStudent && (
+        <StudentTodayDrawer
+          student={drawerStudent}
+          dateYmd={range === 'date' ? selectedDate : bounds.today}
+          onClose={() => setDrawerStudent(null)}
+          onOpenSemester={(st) => {
+            setDrawerStudent(null);
+            setSemesterModalStudentId(st.id);
+          }}
+        />
+      )}
+
+      {semesterModalStudentId !== null && (
+        <SemesterAttendanceModal
+          students={students}
+          initialStudentId={semesterModalStudentId}
+          programFilter={programFilter}
+          onClose={() => setSemesterModalStudentId(null)}
+        />
       )}
     </div>
   );

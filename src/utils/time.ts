@@ -51,6 +51,34 @@ export function formatManilaTime(isoOrDate: string | Date | null | undefined): s
 }
 
 /**
+ * Formats an HH:mm (24h) string into 12h time (e.g., "08:00" -> "08:00 AM").
+ */
+export function formatHHMMTo12h(hhmm: string | null | undefined): string {
+  if (!hhmm) return '';
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+/**
+ * Formats a class schedule range (e.g., "08:00 AM – 10:00 AM").
+ */
+export function formatScheduleRange(
+  startTime?: string | null,
+  endTime?: string | null
+): string {
+  if (!startTime && !endTime) return 'Flexible Schedule';
+  if (startTime && endTime) {
+    return `${formatHHMMTo12h(startTime)} – ${formatHHMMTo12h(endTime)}`;
+  }
+  return startTime ? `${formatHHMMTo12h(startTime)}` : formatHHMMTo12h(endTime);
+}
+
+/**
  * Formats an ISO timestamp in readable Asia/Manila date + time (e.g., "Dec 3, 2026, 08:14 AM").
  */
 export function formatManilaDateTime(isoOrDate: string | Date | null | undefined): string {
